@@ -730,7 +730,7 @@ typedef uint64_t vec;
 
 static inline vec vec_setbits(vec b)
 {
-	vec ret = -b;
+	vec ret = ct_u64_gen_mask(b);
 
 	return ret;
 }
@@ -1138,7 +1138,7 @@ static inline void transpose_64x64(uint64_t * out, uint64_t * in)
 do { \
   uint16_t c = b - a; \
   c >>= 15; \
-  c = -c; \
+  c = ct_int16_gen_mask(c); \
   c &= a ^ b; \
   a ^= c; \
   b ^= c; \
@@ -1183,7 +1183,7 @@ static void uint16_sort(uint16_t *x,long long n)
 do { \
   uint64_t c = b - a; \
   c >>= 63; \
-  c = -c; \
+  c = ct_u64_gen_mask(c); \
   c &= a ^ b; \
   a ^= c; \
   b ^= c; \
@@ -2948,9 +2948,9 @@ gf gf_iszero(gf a)
 	uint32_t t = a;
 
 	t -= 1;
-	t >>= 19;
+	t >>= 31;
 
-	return (gf) t;
+	return (gf) (ct_ulong_gen_mask(t) & GFMASK);
 }
 
 /* multiplication in GF((2^m)^t) */
@@ -3015,7 +3015,8 @@ static int operation_dec(
 
 	m = ret_decrypt;
 	m -= 1;
-	m >>= 8;
+	m >>= 15;
+	m = ct_ulong_gen_mask(m) & 0xff;
 
 	*x++ = m & 1;
 	for (i = 0; i < SYS_N/8; i++)
