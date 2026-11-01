@@ -718,6 +718,7 @@ _gcry_mpi_powm (gcry_mpi_t res,
 
           for (j += W - c0; j >= 0; j--)
             {
+              unsigned int j_not_zero;
 
               /*
                *  base_u <= precomp[e0]
@@ -726,19 +727,23 @@ _gcry_mpi_powm (gcry_mpi_t res,
               base_u_size = 0;
               for (k = 0; k < (1<< (W - 1)); k++)
                 {
+                  unsigned int k_is_e0 = ct_is_zero (k ^ e0);
+
                   w.alloced = w.nlimbs = precomp_size[k];
                   u.alloced = u.nlimbs = precomp_size[k];
                   u.d = precomp[k];
 
-                  mpi_set_cond (&w, &u, k == e0);
-                  base_u_size |= ( precomp_size[k] & (0UL - (k == e0)) );
+                  mpi_set_cond (&w, &u, k_is_e0);
+                  base_u_size |= ( precomp_size[k] & ct_ulong_gen_mask (k_is_e0) );
                 }
 
               w.alloced = w.nlimbs = rsize;
               u.alloced = u.nlimbs = rsize;
               u.d = rp;
-              mpi_set_cond (&w, &u, j != 0);
-              base_u_size ^= ((base_u_size ^ rsize)  & (0UL - (j != 0)));
+              j_not_zero = ct_is_not_zero (j);
+              mpi_set_cond (&w, &u, j_not_zero);
+              base_u_size ^= ((base_u_size ^ rsize)
+                              & ct_ulong_gen_mask (j_not_zero));
 
               mul_mod (xp, &xsize, rp, rsize, base_u, base_u_size,
                        mp, msize, &karactx);
