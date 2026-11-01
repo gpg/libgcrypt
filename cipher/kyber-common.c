@@ -373,7 +373,7 @@ void poly_compress_128(uint8_t r[KYBER_POLYCOMPRESSEDBYTES_2_3], const poly *a)
     for(j=0;j<8;j++) {
       /* map to positive standard representatives */
       u  = a->coeffs[8*i+j];
-      u += (u >> 15) & KYBER_Q;
+      u += ct_ulong_gen_mask((uint16_t)u >> 15) & KYBER_Q;
 /*    t[j] = ((((uint16_t)u << 4) + KYBER_Q/2)/KYBER_Q) & 15; */
       d0 = u << 4;
       d0 += 1665;
@@ -403,7 +403,7 @@ void poly_compress_160(uint8_t r[KYBER_POLYCOMPRESSEDBYTES_4], const poly *a)
     for(j=0;j<8;j++) {
       /* map to positive standard representatives */
       u  = a->coeffs[8*i+j];
-      u += (u >> 15) & KYBER_Q;
+      u += ct_ulong_gen_mask((uint16_t)u >> 15) & KYBER_Q;
 /*    t[j] = ((((uint32_t)u << 5) + KYBER_Q/2)/KYBER_Q) & 31; */
       d0 = u << 5;
       d0 += 1664;
@@ -484,9 +484,9 @@ void poly_tobytes(uint8_t r[KYBER_POLYBYTES], const poly *a)
   for(i=0;i<KYBER_N/2;i++) {
     /* map to positive standard representatives */
     t0  = a->coeffs[2*i];
-    t0 += ((int16_t)t0 >> 15) & KYBER_Q;
+    t0 += ct_ulong_gen_mask(t0 >> 15) & KYBER_Q;
     t1 = a->coeffs[2*i+1];
-    t1 += ((int16_t)t1 >> 15) & KYBER_Q;
+    t1 += ct_ulong_gen_mask(t1 >> 15) & KYBER_Q;
     r[3*i+0] = (t0 >> 0);
     r[3*i+1] = (t0 >> 8) | (t1 << 4);
     r[3*i+2] = (t1 >> 4);
