@@ -3269,8 +3269,8 @@ static int mov_columns(uint64_t mat[][ (SYS_N + 63) / 64 ], int16_t * pi, uint64
 		ctz_list[i] = s = ctz(t);
 		*pivots |= one << ctz_list[i];
 
-		for (j = i+1; j < 32; j++) { mask = (buf[i] >> s) & 1; mask -= 1;    buf[i] ^= buf[j] & mask; }
-		for (j = i+1; j < 32; j++) { mask = (buf[j] >> s) & 1; mask = -mask; buf[j] ^= buf[i] & mask; }
+		for (j = i+1; j < 32; j++) { mask = (buf[i] >> s) & 1; mask = ct_u64_gen_inv_mask(mask); buf[i] ^= buf[j] & mask; }
+		for (j = i+1; j < 32; j++) { mask = (buf[j] >> s) & 1; mask = ct_u64_gen_mask(mask);     buf[j] ^= buf[i] & mask; }
 	}
 
 	/* updating permutation */
