@@ -59,6 +59,9 @@ typedef unsigned int serpent_subkeys_t[ROUNDS + 1][4];
 #define vror(x, s) _mm512_ror_epi32((x), (s))
 #define vshl(x, s) _mm512_slli_epi32((x), (s))
 
+#define vpternlogd(a, b, c, imm) \
+  _mm512_ternarylogic_epi32((a), (b), (c), (imm))
+
 /* 4x4 32-bit integer matrix transpose */
 #define transpose_4x4(x0, x1, x2, x3, t1, t2, t3) \
 	vpunpckhdq(x1, x0, t2); \
@@ -73,310 +76,263 @@ typedef unsigned int serpent_subkeys_t[ROUNDS + 1][4];
 	vpunpckhqdq(x2, t2, x3); \
 	vpunpcklqdq(x2, t2, x2);
 
-/*
- * These are the S-Boxes of Serpent from following research paper.
- *
- *  D. A. Osvik, “Speeding up Serpent,” in Third AES Candidate Conference,
- *   (New York, New York, USA), p. 317–329, National Institute of Standards and
- *   Technology, 2000.
- *
- * Paper is also available at: http://www.ii.uib.no/~osvik/pub/aes3.pdf
- *
- * --
- *
- * Following logic gets heavily optimized by compiler to use AVX512F
- * 'vpternlogq' instruction. This gives higher performance increase than
- * would be expected from simple wideing of vectors from AVX2/256bit to
- * AVX512/512bit.
- *
- */
+/* Serpent S-boxes as depth-optimized AVX512 ternary logic circuits.  */
 
 #define SBOX0(r0, r1, r2, r3, w, x, y, z) \
   { \
-    __m512i r4; \
+    __m512i t4, t5, t6, t7, t8, t9, t10, t11; \
     \
-    r3 ^= r0; r4 =  r1; \
-    r1 &= r3; r4 ^= r2; \
-    r1 ^= r0; r0 |= r3; \
-    r0 ^= r4; r4 ^= r3; \
-    r3 ^= r2; r2 |= r1; \
-    r2 ^= r4; r4 = ~r4; \
-    r4 |= r1; r1 ^= r3; \
-    r1 ^= r4; r3 |= r0; \
-    r1 ^= r3; r4 ^= r3; \
+    t4 = vpternlogd(r0, r1, r3, 0xb8); \
+    t5 = vpternlogd(r0, r1, r3, 0x36); \
+    t6 = vpternlogd(r0, r1, r3, 0x6c); \
+    t7 = vpternlogd(r0, r2, r3, 0x96); \
+    t8 = r2 ^ t5; \
+    t9 = vpternlogd(t4, t5, t7, 0x6c); \
+    t10 = vpternlogd(t4, t7, t8, 0x1b); \
+    t11 = vpternlogd(t4, t6, t7, 0x4d); \
     \
-    w = r1; x = r4; y = r2; z = r0; \
+    w = t11; x = t10; y = t9; z = t8; \
   }
 
 #define SBOX0_INVERSE(r0, r1, r2, r3, w, x, y, z) \
   { \
-    __m512i r4; \
+    __m512i t4, t5, t6, t7, t8, t9, t10, t11; \
     \
-    r2 = ~r2; r4 =  r1; \
-    r1 |= r0; r4 = ~r4; \
-    r1 ^= r2; r2 |= r4; \
-    r1 ^= r3; r0 ^= r4; \
-    r2 ^= r0; r0 &= r3; \
-    r4 ^= r0; r0 |= r1; \
-    r0 ^= r2; r3 ^= r4; \
-    r2 ^= r1; r3 ^= r0; \
-    r3 ^= r1; \
-    r2 &= r3; \
-    r4 ^= r2; \
+    t4 = vpternlogd(r0, r1, r3, 0x4e); \
+    t5 = vpternlogd(r0, r1, r2, 0xa9); \
+    t6 = r3 ^ t5; \
+    t7 = vpternlogd(r0, r1, r2, 0x63); \
+    t8 = vpternlogd(r0, r1, r2, 0x81); \
+    t9 = vpternlogd(r3, t7, t8, 0xc9); \
+    t10 = vpternlogd(t4, t5, t9, 0x27); \
+    t11 = vpternlogd(t4, t5, t9, 0x69); \
     \
-    w = r0; x = r4; y = r1; z = r3; \
+    w = t9; x = t10; y = t6; z = t11; \
   }
 
 #define SBOX1(r0, r1, r2, r3, w, x, y, z) \
   { \
-    __m512i r4; \
+    __m512i t4, t5, t6, t7, t8, t9, t10; \
     \
-    r0 = ~r0; r2 = ~r2; \
-    r4 =  r0; r0 &= r1; \
-    r2 ^= r0; r0 |= r3; \
-    r3 ^= r2; r1 ^= r0; \
-    r0 ^= r4; r4 |= r1; \
-    r1 ^= r3; r2 |= r0; \
-    r2 &= r4; r0 ^= r1; \
-    r1 &= r2; \
-    r1 ^= r0; r0 &= r2; \
-    r0 ^= r4; \
+    t4 = vpternlogd(r0, r1, r3, 0xd8); \
+    t5 = vpternlogd(r0, r1, r3, 0x96); \
+    t6 = vpternlogd(r0, r1, r2, 0x59); \
+    t7 = vpternlogd(t4, t5, t6, 0x36); \
+    t8 = vpternlogd(t4, t5, t6, 0x93); \
+    t9 = r3 ^ t6; \
+    t10 = vpternlogd(t4, t5, t6, 0x2b); \
     \
-    w = r2; x = r0; y = r3; z = r1; \
+    w = t10; x = t7; y = t9; z = t8; \
   }
 
 #define SBOX1_INVERSE(r0, r1, r2, r3, w, x, y, z) \
   { \
-    __m512i r4; \
+    __m512i t4, t5, t6, t7, t8, t9, t10, t11; \
     \
-    r4 =  r1; r1 ^= r3; \
-    r3 &= r1; r4 ^= r2; \
-    r3 ^= r0; r0 |= r1; \
-    r2 ^= r3; r0 ^= r4; \
-    r0 |= r2; r1 ^= r3; \
-    r0 ^= r1; r1 |= r3; \
-    r1 ^= r0; r4 = ~r4; \
-    r4 ^= r1; r1 |= r0; \
-    r1 ^= r0; \
-    r1 |= r4; \
-    r3 ^= r1; \
+    t4 = vpternlogd(r0, r1, r2, 0x6a); \
+    t5 = vpternlogd(r0, r1, r2, 0xe4); \
+    t6 = vpternlogd(r0, r1, r2, 0x7c); \
+    t7 = vpternlogd(r3, t4, t6, 0x69); \
+    t8 = vpternlogd(r0, t5, t7, 0x8d); \
+    t9 = vpternlogd(r1, t4, t7, 0xc5); \
+    t10 = vpternlogd(r3, t5, t6, 0x95); \
+    t11 = vpternlogd(r2, t7, t10, 0x6c); \
     \
-    w = r4; x = r0; y = r3; z = r2; \
+    w = t10; x = t8; y = t11; z = t9; \
   }
 
 #define SBOX2(r0, r1, r2, r3, w, x, y, z) \
   { \
-    __m512i r4; \
+    __m512i t4, t5, t6, t7, t8, t9, t10; \
     \
-    r4 =  r0; r0 &= r2; \
-    r0 ^= r3; r2 ^= r1; \
-    r2 ^= r0; r3 |= r4; \
-    r3 ^= r1; r4 ^= r2; \
-    r1 =  r3; r3 |= r4; \
-    r3 ^= r0; r0 &= r1; \
-    r4 ^= r0; r1 ^= r3; \
-    r1 ^= r4; r4 = ~r4; \
+    t4 = vpternlogd(r0, r2, r3, 0x6a); \
+    t5 = vpternlogd(r0, r1, r2, 0x96); \
+    t6 = vpternlogd(r0, r2, r3, 0xc6); \
+    t7 = vpternlogd(r0, t4, t5, 0x96); \
+    t8 = vpternlogd(t4, t5, t6, 0x8e); \
+    t9 = vpternlogd(t4, t5, t6, 0xb4); \
+    t10 = vpternlogd(t5, t6, t9, 0x8d); \
     \
-    w = r2; x = r3; y = r1; z = r4; \
+    w = t7; x = t8; y = t9; z = t10; \
   }
 
 #define SBOX2_INVERSE(r0, r1, r2, r3, w, x, y, z) \
   { \
-    __m512i r4; \
+    __m512i t4, t5, t6, t7, t8, t9, t10, t11; \
     \
-    r2 ^= r3; r3 ^= r0; \
-    r4 =  r3; r3 &= r2; \
-    r3 ^= r1; r1 |= r2; \
-    r1 ^= r4; r4 &= r3; \
-    r2 ^= r3; r4 &= r0; \
-    r4 ^= r2; r2 &= r1; \
-    r2 |= r0; r3 = ~r3; \
-    r2 ^= r3; r0 ^= r3; \
-    r0 &= r1; r3 ^= r4; \
-    r3 ^= r0; \
+    t4 = vpternlogd(r0, r1, r2, 0x1e); \
+    t5 = vpternlogd(r1, r3, t4, 0x6a); \
+    t6 = vpternlogd(r1, r2, r3, 0xca); \
+    t7 = vpternlogd(r1, r2, r3, 0x8d); \
+    t8 = vpternlogd(r1, r2, r3, 0x49); \
+    t9 = vpternlogd(t4, t7, t8, 0x56); \
+    t10 = vpternlogd(t5, t6, t7, 0x93); \
+    t11 = vpternlogd(t5, t6, t7, 0x3a); \
     \
-    w = r1; x = r4; y = r2; z = r3; \
+    w = t5; x = t9; y = t10; z = t11; \
   }
 
 #define SBOX3(r0, r1, r2, r3, w, x, y, z) \
   { \
-    __m512i r4; \
+    __m512i t4, t5, t6, t7, t8, t9, t10, t11; \
     \
-    r4 =  r0; r0 |= r3; \
-    r3 ^= r1; r1 &= r4; \
-    r4 ^= r2; r2 ^= r3; \
-    r3 &= r0; r4 |= r1; \
-    r3 ^= r4; r0 ^= r1; \
-    r4 &= r0; r1 ^= r3; \
-    r4 ^= r2; r1 |= r0; \
-    r1 ^= r2; r0 ^= r3; \
-    r2 =  r1; r1 |= r3; \
-    r1 ^= r0; \
+    t4 = vpternlogd(r0, r1, r3, 0x1c); \
+    t5 = vpternlogd(r0, r2, r3, 0x62); \
+    t6 = vpternlogd(r0, r1, r2, 0x1a); \
+    t7 = vpternlogd(r1, r2, r3, 0xb0); \
+    t8 = vpternlogd(r0, t5, t7, 0x56); \
+    t9 = vpternlogd(r1, t5, t6, 0x16); \
+    t10 = vpternlogd(r3, t4, t6, 0x9a); \
+    t11 = vpternlogd(r3, t4, t5, 0x96); \
     \
-    w = r1; x = r2; y = r3; z = r4; \
+    w = t8; x = t11; y = t10; z = t9; \
   }
 
 #define SBOX3_INVERSE(r0, r1, r2, r3, w, x, y, z) \
   { \
-    __m512i r4; \
+    __m512i t4, t5, t6, t7, t8, t9, t10, t11; \
     \
-    r4 =  r2; r2 ^= r1; \
-    r0 ^= r2; r4 &= r2; \
-    r4 ^= r0; r0 &= r1; \
-    r1 ^= r3; r3 |= r4; \
-    r2 ^= r3; r0 ^= r3; \
-    r1 ^= r4; r3 &= r2; \
-    r3 ^= r1; r1 ^= r0; \
-    r1 |= r2; r0 ^= r3; \
-    r1 ^= r4; \
-    r0 ^= r1; \
+    t4 = r1 ^ r2; \
+    t5 = vpternlogd(r0, r1, r2, 0xb4); \
+    t6 = vpternlogd(r3, t4, t5, 0x36); \
+    t7 = vpternlogd(r3, t4, t5, 0xe3); \
+    t8 = vpternlogd(r1, t5, t7, 0x75); \
+    t9 = vpternlogd(r1, r3, t5, 0x96); \
+    t10 = vpternlogd(r2, t7, t9, 0x79); \
+    t11 = vpternlogd(t4, t6, t9, 0xa6); \
     \
-    w = r2; x = r1; y = r3; z = r0; \
+    w = t6; x = t8; y = t11; z = t10; \
   }
 
 #define SBOX4(r0, r1, r2, r3, w, x, y, z) \
   { \
-    __m512i r4; \
+    __m512i t4, t5, t6, t7, t8, t9, t10, t11; \
     \
-    r1 ^= r3; r3 = ~r3; \
-    r2 ^= r3; r3 ^= r0; \
-    r4 =  r1; r1 &= r3; \
-    r1 ^= r2; r4 ^= r3; \
-    r0 ^= r4; r2 &= r4; \
-    r2 ^= r0; r0 &= r1; \
-    r3 ^= r0; r4 |= r1; \
-    r4 ^= r0; r0 |= r3; \
-    r0 ^= r2; r2 &= r3; \
-    r0 = ~r0; r4 ^= r2; \
+    t4 = vpternlogd(r0, r2, r3, 0x36); \
+    t5 = vpternlogd(r0, r1, r3, 0x96); \
+    t6 = vpternlogd(r0, r2, r3, 0x93); \
+    t7 = vpternlogd(r0, r1, r3, 0x2e); \
+    t8 = vpternlogd(t5, t6, t7, 0x4b); \
+    t9 = t6 ^ t7; \
+    t10 = vpternlogd(r1, t5, t9, 0xc9); \
+    t11 = vpternlogd(t4, t5, t8, 0xd2); \
     \
-    w = r1; x = r4; y = r0; z = r3; \
+    w = t9; x = t11; y = t8; z = t10; \
   }
 
 #define SBOX4_INVERSE(r0, r1, r2, r3, w, x, y, z) \
   { \
-    __m512i r4; \
+    __m512i t4, t5, t6, t7, t8, t9, t10, t11; \
     \
-    r4 =  r2; r2 &= r3; \
-    r2 ^= r1; r1 |= r3; \
-    r1 &= r0; r4 ^= r2; \
-    r4 ^= r1; r1 &= r2; \
-    r0 = ~r0; r3 ^= r4; \
-    r1 ^= r3; r3 &= r0; \
-    r3 ^= r2; r0 ^= r1; \
-    r2 &= r0; r3 ^= r0; \
-    r2 ^= r4; \
-    r2 |= r3; r3 ^= r0; \
-    r2 ^= r1; \
+    t4 = vpternlogd(r0, r2, r3, 0x26); \
+    t5 = vpternlogd(r0, r1, r3, 0x6e); \
+    t6 = vpternlogd(r0, r1, r2, 0x3a); \
+    t7 = vpternlogd(r0, t4, t5, 0x6c); \
+    t8 = vpternlogd(r0, r1, r2, 0x96); \
+    t9 = vpternlogd(r2, t5, t6, 0xc9); \
+    t10 = vpternlogd(r3, t6, t8, 0x65); \
+    t11 = vpternlogd(t4, t6, t10, 0x69); \
     \
-    w = r0; x = r3; y = r2; z = r4; \
+    w = t10; x = t7; y = t9; z = t11; \
   }
 
 #define SBOX5(r0, r1, r2, r3, w, x, y, z) \
   { \
-    __m512i r4; \
+    __m512i t4, t5, t6, t7, t8, t9, t10, t11; \
     \
-    r0 ^= r1; r1 ^= r3; \
-    r3 = ~r3; r4 =  r1; \
-    r1 &= r0; r2 ^= r3; \
-    r1 ^= r2; r2 |= r4; \
-    r4 ^= r3; r3 &= r1; \
-    r3 ^= r0; r4 ^= r1; \
-    r4 ^= r2; r2 ^= r0; \
-    r0 &= r3; r2 = ~r2; \
-    r0 ^= r4; r4 |= r3; \
-    r2 ^= r4; \
+    t4 = vpternlogd(r0, r1, r2, 0x6e); \
+    t5 = vpternlogd(r0, r1, r3, 0x38); \
+    t6 = vpternlogd(r0, r1, r3, 0x7e); \
+    t7 = vpternlogd(r0, r2, t6, 0x69); \
+    t8 = vpternlogd(r3, t4, t6, 0x87); \
+    t9 = vpternlogd(r3, t5, t8, 0x4d); \
+    t10 = vpternlogd(r1, t7, t9, 0x96); \
+    t11 = vpternlogd(r2, r3, t5, 0xa9); \
     \
-    w = r1; x = r3; y = r0; z = r2; \
+    w = t7; x = t11; y = t8; z = t10; \
   }
 
 #define SBOX5_INVERSE(r0, r1, r2, r3, w, x, y, z) \
   { \
-    __m512i r4; \
+    __m512i t4, t5, t6, t7, t8, t9, t10, t11; \
     \
-    r1 = ~r1; r4 =  r3; \
-    r2 ^= r1; r3 |= r0; \
-    r3 ^= r2; r2 |= r1; \
-    r2 &= r0; r4 ^= r3; \
-    r2 ^= r4; r4 |= r0; \
-    r4 ^= r1; r1 &= r2; \
-    r1 ^= r3; r4 ^= r2; \
-    r3 &= r4; r4 ^= r1; \
-    r3 ^= r4; r4 = ~r4; \
-    r3 ^= r0; \
+    t4 = vpternlogd(r0, r1, r2, 0x5b); \
+    t5 = vpternlogd(r0, r1, r3, 0x38); \
+    t6 = vpternlogd(r0, r3, t4, 0xc5); \
+    t7 = vpternlogd(r1, r3, t4, 0xac); \
+    t8 = vpternlogd(r1, r2, t6, 0x59); \
+    t9 = vpternlogd(r2, t5, t6, 0x9c); \
+    t10 = vpternlogd(r3, t4, t5, 0xc9); \
+    t11 = t5 ^ t7; \
     \
-    w = r1; x = r4; y = r3; z = r2; \
+    w = t11; x = t10; y = t9; z = t8; \
   }
 
 #define SBOX6(r0, r1, r2, r3, w, x, y, z) \
   { \
-    __m512i r4; \
+    __m512i t4, t5, t6, t7, t8, t9, t10, t11; \
     \
-    r2 = ~r2; r4 =  r3; \
-    r3 &= r0; r0 ^= r4; \
-    r3 ^= r2; r2 |= r4; \
-    r1 ^= r3; r2 ^= r0; \
-    r0 |= r1; r2 ^= r1; \
-    r4 ^= r0; r0 |= r3; \
-    r0 ^= r2; r4 ^= r3; \
-    r4 ^= r0; r3 = ~r3; \
-    r2 &= r4; \
-    r2 ^= r3; \
+    t4 = vpternlogd(r0, r1, r3, 0x16); \
+    t5 = vpternlogd(r0, r1, r3, 0x62); \
+    t6 = vpternlogd(r0, r1, r3, 0x2e); \
+    t7 = vpternlogd(r0, r2, r3, 0x93); \
+    t8 = vpternlogd(r2, t4, t5, 0xa3); \
+    t9 = vpternlogd(r2, t4, t6, 0xc9); \
+    t10 = r1 ^ t7; \
+    t11 = vpternlogd(t7, t8, t9, 0x2d); \
     \
-    w = r0; x = r1; y = r4; z = r2; \
+    w = t8; x = t10; y = t9; z = t11; \
   }
 
 #define SBOX6_INVERSE(r0, r1, r2, r3, w, x, y, z) \
   { \
-    __m512i r4; \
+    __m512i t4, t5, t6, t7, t8, t9, t10, t11, t12; \
     \
-    r0 ^= r2; r4 =  r2; \
-    r2 &= r0; r4 ^= r3; \
-    r2 = ~r2; r3 ^= r1; \
-    r2 ^= r3; r4 |= r0; \
-    r0 ^= r2; r3 ^= r4; \
-    r4 ^= r1; r1 &= r3; \
-    r1 ^= r0; r0 ^= r3; \
-    r0 |= r2; r3 ^= r1; \
-    r4 ^= r0; \
+    t4 = vpternlogd(r0, r2, r3, 0xd8); \
+    t5 = vpternlogd(r0, r1, r2, 0xd0); \
+    t6 = vpternlogd(r0, r2, r3, 0x78); \
+    t7 = vpternlogd(r0, r1, r2, 0x48); \
+    t8 = vpternlogd(r0, r1, r2, 0x39); \
+    t9 = r3 ^ t8; \
+    t10 = vpternlogd(r3, t5, t7, 0xc9); \
+    t11 = vpternlogd(r1, t6, t10, 0x93); \
+    t12 = vpternlogd(t4, t8, t10, 0x69); \
     \
-    w = r1; x = r2; y = r4; z = r3; \
+    w = t10; x = t9; y = t11; z = t12; \
   }
 
 #define SBOX7(r0, r1, r2, r3, w, x, y, z) \
   { \
-    __m512i r4; \
+    __m512i t4, t5, t6, t7, t8, t9, t10, t11, t12; \
     \
-    r4 =  r1; r1 |= r2; \
-    r1 ^= r3; r4 ^= r2; \
-    r2 ^= r1; r3 |= r4; \
-    r3 &= r0; r4 ^= r2; \
-    r3 ^= r1; r1 |= r4; \
-    r1 ^= r0; r0 |= r4; \
-    r0 ^= r2; r1 ^= r4; \
-    r2 ^= r1; r1 &= r0; \
-    r1 ^= r4; r2 = ~r2; \
-    r2 |= r0; \
-    r4 ^= r2; \
+    t4 = vpternlogd(r0, r2, r3, 0x64); \
+    t5 = vpternlogd(r0, r1, r2, 0x62); \
+    t6 = vpternlogd(r0, r2, r3, 0xd2); \
+    t7 = vpternlogd(r0, r1, r2, 0x16); \
+    t8 = vpternlogd(r0, t4, t7, 0x6a); \
+    t9 = vpternlogd(r1, t4, t6, 0x93); \
+    t10 = vpternlogd(r3, t5, t7, 0x3a); \
+    t11 = vpternlogd(r3, t5, t7, 0x26); \
+    t12 = vpternlogd(t6, t9, t11, 0x59); \
     \
-    w = r4; x = r3; y = r1; z = r0; \
+    w = t9; x = t12; y = t10; z = t8; \
   }
 
 #define SBOX7_INVERSE(r0, r1, r2, r3, w, x, y, z) \
   { \
-    __m512i r4; \
+    __m512i t4, t5, t6, t7, t8, t9, t10, t11, t12; \
     \
-    r4 =  r2; r2 ^= r0; \
-    r0 &= r3; r4 |= r3; \
-    r2 = ~r2; r3 ^= r1; \
-    r1 |= r0; r0 ^= r2; \
-    r2 &= r4; r3 &= r4; \
-    r1 ^= r2; r2 ^= r0; \
-    r0 |= r2; r4 ^= r1; \
-    r0 ^= r3; r3 ^= r4; \
-    r4 |= r0; r3 ^= r2; \
-    r4 ^= r2; \
+    t4 = vpternlogd(r0, r1, r2, 0x87); \
+    t5 = vpternlogd(r0, r1, r2, 0x26); \
+    t6 = vpternlogd(r1, r3, t5, 0x76); \
+    t7 = vpternlogd(r1, r3, t4, 0x34); \
+    t8 = t5 ^ t7; \
+    t9 = vpternlogd(r0, t6, t7, 0x49); \
+    t10 = vpternlogd(r2, r3, t4, 0x2e); \
+    t11 = vpternlogd(r2, t4, t6, 0x2a); \
+    t12 = t7 ^ t10; \
     \
-    w = r3; x = r0; y = r1; z = r4; \
+    w = t12; x = t9; y = t11; z = t8; \
   }
 
 /* XOR BLOCK1 into BLOCK0.  */
