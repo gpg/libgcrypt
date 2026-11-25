@@ -1026,6 +1026,43 @@ typedef unsigned int UTItype __attribute__ ((mode (TI)));
   } while (0)
 #endif
 
+#if defined(__riscv)
+
+#ifdef __riscv_zbb
+#if W_TYPE_SIZE == 32
+#define count_leading_zeros(COUNT, X)   ((COUNT) = __builtin_clz (X))
+#define count_trailing_zeros(COUNT, X)   ((COUNT) = __builtin_ctz (X))
+#define COUNT_LEADING_ZEROS_0 32
+#endif /* W_TYPE_SIZE == 32 */
+#if W_TYPE_SIZE == 64
+#define count_leading_zeros(COUNT, X)   ((COUNT) = __builtin_clzll (X))
+#define count_trailing_zeros(COUNT, X)   ((COUNT) = __builtin_ctzll (X))
+#define COUNT_LEADING_ZEROS_0 64
+#endif /* W_TYPE_SIZE == 64 */
+#endif /* __riscv_zbb */
+
+#ifdef __riscv_mul
+#define __umulsidi3(u,v) ((UDWtype)(UWtype)(u) * (UWtype)(v))
+#define __muluw3(a, b) ((UWtype)(a) * (UWtype)(b))
+/* soft-fp does not define UDWtype, so do not use __umulsidi3 here.  */
+#if W_TYPE_SIZE == 32
+#define umul_ppmm(w1, w0, u, v) \
+  do {									\
+    UDItype __ll = (UDItype) (USItype) (u) * (USItype) (v);		\
+    (w1) = (USItype) (__ll >> 32);					\
+    (w0) = (USItype) __ll;						\
+  } while (0)
+#elif W_TYPE_SIZE == 64 && __riscv_xlen == 64
+#define umul_ppmm(w1, w0, u, v) \
+  do {									\
+    __uint128_t __ll = (__uint128_t) (UDItype) (u) * (UDItype) (v);	\
+    (w1) = (UDItype) (__ll >> 64);					\
+    (w0) = (UDItype) __ll;						\
+  } while (0)
+#endif
+#endif /* __riscv_mul */
+#endif /* __riscv */
+
 
 /***************************************
  **************  SH2  ******************
