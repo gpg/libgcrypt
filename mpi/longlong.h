@@ -768,34 +768,19 @@ extern USItype __udiv_qrnnd (USItype *, USItype, USItype, USItype);
  **************  MIPS  *****************
  ***************************************/
 #if defined (__mips__) && W_TYPE_SIZE == 32
-# if defined (__clang__) || (__GNUC__ >= 5) || (__GNUC__ == 4 && \
-                                               __GNUC_MINOR__ >= 4)
-#  define umul_ppmm(w1, w0, u, v) \
-  do {                                                                  \
-    UDItype __r;                                                        \
-    __r = (UDItype)(u) * (v);                                           \
-    (w1) = __r >> 32;                                                   \
-    (w0) = (USItype) __r;                                               \
+#define umul_ppmm(w1, w0, u, v)						\
+  do {									\
+    UDItype __x = (UDItype) (USItype) (u) * (USItype) (v);		\
+    (w1) = (USItype) (__x >> 32);					\
+    (w0) = (USItype) (__x);						\
   } while (0)
-# elif __GNUC__ > 2 || __GNUC_MINOR__ >= 7
-#  define umul_ppmm(w1, w0, u, v) \
-  __asm__ ("multu %2,%3"                                                \
-	   : "=l" __ll_check_output (USItype, w0),                      \
-	     "=h" __ll_check_output (USItype, w1)                       \
-	   : "d" ((USItype)(u)),                                        \
-	     "d" ((USItype)(v)))
-# else
-#  define umul_ppmm(w1, w0, u, v) \
-  __asm__ ("multu %2,%3 \n" \
-	   "mflo %0 \n"     \
-	   "mfhi %1"                                                    \
-	   : "=d" __ll_check_output (USItype, w0),                      \
-	     "=d" __ll_check_output (USItype, w1)                       \
-	   : "d" ((USItype)(u)),                                        \
-	     "d" ((USItype)(v)))
-# endif
-# define UMUL_TIME 10
-# define UDIV_TIME 100
+#define UMUL_TIME 10
+#define UDIV_TIME 100
+
+#if (__mips == 32 || __mips == 64) && ! defined (__mips16)
+#define count_leading_zeros(COUNT,X)	((COUNT) = __builtin_clz (X))
+#define COUNT_LEADING_ZEROS_0 32
+#endif
 #endif /* __mips__ */
 
 /***************************************
