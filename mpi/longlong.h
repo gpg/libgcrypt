@@ -1151,8 +1151,8 @@ typedef unsigned int UTItype __attribute__ ((mode (TI)));
 #   define UDIV_TIME 37
 #   define count_leading_zeros(count, x) \
   __asm__ ("scan %1,0,%0"                                               \
-	   : "=r" __ll_check_output (USItype, x)                        \
-	   : "r" ((USItype)(count)))
+	   : "=r" __ll_check_output (USItype, count)                    \
+	   : "r" ((USItype)(x)))
 /* Early sparclites return 63 for an argument of 0, but they warn that future
    implementations might change this.  Therefore, leave COUNT_LEADING_ZEROS_0
    undefined.  */
