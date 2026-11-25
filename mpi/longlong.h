@@ -39,6 +39,7 @@ SPDX-License-Identifier: LGPL-2.1-or-later
    UDWtype -- An unsigned type, at least twice as large a UWtype.
    W_TYPE_SIZE -- size in bits of UWtype.
 
+   UQItype -- Unsigned 8 bit type.
    SItype, USItype -- Signed and unsigned 32 bit types.
    DItype, UDItype -- Signed and unsigned 64 bit types.
 
@@ -56,6 +57,17 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 #ifndef __MPN
 # define __MPN(x) __##x
 #endif
+
+/* Libgcrypt's __clz_tab is defined in mpi-bit.c.  */
+#define __clz_tab _gcry_clz_tab
+
+/* Define attribute_hidden before including this file to give __clz_tab
+   hidden visibility.  */
+#ifndef attribute_hidden
+#define attribute_hidden
+#endif
+
+extern const UQItype __clz_tab[256] attribute_hidden;
 
 /* Define auxiliary asm macros.
 
@@ -1544,11 +1556,6 @@ typedef unsigned int UTItype __attribute__ ((mode (TI)));
 #endif
 
 #if !defined (count_leading_zeros)
-extern
-#  ifdef __STDC__
-const
-#  endif
-unsigned char _gcry_clz_tab[];
 #  define MPI_INTERNAL_NEED_CLZ_TAB 1
 #  define count_leading_zeros(count, x) \
   do {									\
@@ -1568,7 +1575,7 @@ unsigned char _gcry_clz_tab[];
 	    break;							\
       } 								\
 									\
-    (count) = W_TYPE_SIZE - (_gcry_clz_tab[__xr >> __a] + __a);		\
+    (count) = W_TYPE_SIZE - (__clz_tab[__xr >> __a] + __a);		\
   } while (0)
 /* This version gives a well-defined value for zero. */
 #  define COUNT_LEADING_ZEROS_0 W_TYPE_SIZE
