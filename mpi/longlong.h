@@ -544,6 +544,14 @@ extern USItype __udiv_qrnnd (USItype *, USItype, USItype, USItype);
     __w; })
 #endif /* __i960__ */
 
+#ifdef __loongarch__
+# if W_TYPE_SIZE == 64
+#  define count_leading_zeros(count, x)  ((count) = __builtin_clzll (x))
+#  define count_trailing_zeros(count, x) ((count) = __builtin_ctzll (x))
+#  define COUNT_LEADING_ZEROS_0 64
+# endif
+#endif
+
 
 /***************************************
  **************  68000	****************
