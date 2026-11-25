@@ -221,89 +221,68 @@ extern UDItype __udiv_qrnnd (UDItype *, UDItype, UDItype, UDItype);
 /***************************************
  **************  ARM  ******************
  ***************************************/
-#if defined (__arm__) && W_TYPE_SIZE == 32 && \
-    (!defined (__thumb__) || defined (__thumb2__))
-/* The __ARM_ARCH define is provided by gcc 4.8.  Construct it otherwise.  */
-# ifndef __ARM_ARCH
-#  ifdef __ARM_ARCH_2__
-#   define __ARM_ARCH 2
-#  elif defined (__ARM_ARCH_3__) || defined (__ARM_ARCH_3M__)
-#   define __ARM_ARCH 3
-#  elif defined (__ARM_ARCH_4__) || defined (__ARM_ARCH_4T__)
-#   define __ARM_ARCH 4
-#  elif defined (__ARM_ARCH_5__) || defined (__ARM_ARCH_5E__) \
-        || defined(__ARM_ARCH_5T__) || defined(__ARM_ARCH_5TE__) \
-        || defined(__ARM_ARCH_5TEJ__)
-#   define __ARM_ARCH 5
-#  elif defined (__ARM_ARCH_6__) || defined(__ARM_ARCH_6J__) \
-        || defined (__ARM_ARCH_6Z__) || defined(__ARM_ARCH_6ZK__) \
-        || defined (__ARM_ARCH_6K__) || defined(__ARM_ARCH_6T2__)
-#   define __ARM_ARCH 6
-#  elif defined (__ARM_ARCH_7__) || defined(__ARM_ARCH_7A__) \
-        || defined(__ARM_ARCH_7R__) || defined(__ARM_ARCH_7M__) \
-        || defined(__ARM_ARCH_7EM__)
-#   define __ARM_ARCH 7
-#  else
-   /* could not detect? */
-#  endif
-# endif /* !__ARM_ARCH */
-
-# define add_ssaaaa(sh, sl, ah, al, bh, bl) \
-  __asm__ ("adds %1, %4, %5\n"                                          \
-	   "adc  %0, %2, %3"                                            \
-	   : "=r" ((sh)),                                               \
-	     "=&r" ((sl))                                               \
-	   : "%r" ((USItype)(ah)),                                      \
-	     "rI" ((USItype)(bh)),                                      \
-	     "%r" ((USItype)(al)),                                      \
-	     "rI" ((USItype)(bl)) __CLOBBER_CC)
-# define sub_ddmmss(sh, sl, ah, al, bh, bl) \
-  __asm__ ("subs %1, %4, %5\n"                                          \
-	   "sbc  %0, %2, %3"                                            \
-	   : "=r" ((sh)),                                               \
-	     "=&r" ((sl))                                               \
-	   : "r" ((USItype)(ah)),                                       \
-	     "rI" ((USItype)(bh)),                                      \
-	     "r" ((USItype)(al)),                                       \
-	     "rI" ((USItype)(bl)) __CLOBBER_CC)
-# if (defined __ARM_ARCH && __ARM_ARCH <= 3)
-#  define umul_ppmm(xh, xl, a, b) \
-  __asm__ ("@ Inlined umul_ppmm\n"                                      \
-	"mov	%|r0, %2, lsr #16		@ AAAA\n"               \
-	"mov	%|r2, %3, lsr #16		@ BBBB\n"               \
-	"bic	%|r1, %2, %|r0, lsl #16		@ aaaa\n"               \
-	"bic	%0, %3, %|r2, lsl #16		@ bbbb\n"               \
-	"mul	%1, %|r1, %|r2			@ aaaa * BBBB\n"        \
-	"mul	%|r2, %|r0, %|r2		@ AAAA * BBBB\n"        \
-	"mul	%|r1, %0, %|r1			@ aaaa * bbbb\n"        \
-	"mul	%0, %|r0, %0			@ AAAA * bbbb\n"        \
-	"adds	%|r0, %1, %0			@ central sum\n"        \
-	"addcs	%|r2, %|r2, #65536\n"                                   \
-	"adds	%1, %|r1, %|r0, lsl #16\n"                              \
-	"adc	%0, %|r2, %|r0, lsr #16"                                \
-	   : "=&r" ((xh)),                                              \
-	     "=r" ((xl))                                                \
-	   : "r" ((USItype)(a)),                                        \
-	     "r" ((USItype)(b))                                         \
-	   : "r0", "r1", "r2" __AND_CLOBBER_CC)
-# else /* __ARM_ARCH >= 4 */
-#  define umul_ppmm(xh, xl, a, b)                                         \
-  __asm__ ("@ Inlined umul_ppmm\n"                                      \
-	   "umull %1, %0, %2, %3"                                       \
-		   : "=&r" ((xh)),                                      \
-		     "=r" ((xl))                                        \
-		   : "r" ((USItype)(a)),                                \
-		     "r" ((USItype)(b)))
-# endif /* __ARM_ARCH >= 4 */
-# define UMUL_TIME 20
+#if defined (__arm__) && (defined (__thumb2__) || !defined (__thumb__)) \
+ && W_TYPE_SIZE == 32
+#define add_ssaaaa(sh, sl, ah, al, bh, bl) \
+  __asm__ ("adds	%1, %4, %5\n\tadc	%0, %2, %3"		\
+	   : "=r" __ll_check_output (USItype, sh),			\
+	     "=&r" __ll_check_output (USItype, sl)			\
+	   : "%r" ((USItype) (ah)),					\
+	     "rI" ((USItype) (bh)),					\
+	     "%r" ((USItype) (al)),					\
+	     "rI" ((USItype) (bl)) __CLOBBER_CC)
+#define sub_ddmmss(sh, sl, ah, al, bh, bl) \
+  __asm__ ("subs	%1, %4, %5\n\tsbc	%0, %2, %3"		\
+	   : "=r" __ll_check_output (USItype, sh),			\
+	     "=&r" __ll_check_output (USItype, sl)			\
+	   : "r" ((USItype) (ah)),					\
+	     "rI" ((USItype) (bh)),					\
+	     "r" ((USItype) (al)),					\
+	     "rI" ((USItype) (bl)) __CLOBBER_CC)
+# if defined(__ARM_ARCH_2__) || defined(__ARM_ARCH_2A__) \
+     || defined(__ARM_ARCH_3__)
+#  define umul_ppmm(xh, xl, a, b)					\
+  do {									\
+    register USItype __t0, __t1, __t2;					\
+    __asm__ ("%@ Inlined umul_ppmm\n"					\
+	   "	mov	%2, %5, lsr #16\n"				\
+	   "	mov	%0, %6, lsr #16\n"				\
+	   "	bic	%3, %5, %2, lsl #16\n"				\
+	   "	bic	%4, %6, %0, lsl #16\n"				\
+	   "	mul	%1, %3, %4\n"					\
+	   "	mul	%4, %2, %4\n"					\
+	   "	mul	%3, %0, %3\n"					\
+	   "	mul	%0, %2, %0\n"					\
+	   "	adds	%3, %4, %3\n"					\
+	   "	addcs	%0, %0, #65536\n"				\
+	   "	adds	%1, %1, %3, lsl #16\n"				\
+	   "	adc	%0, %0, %3, lsr #16"				\
+	   : "=&r" __ll_check_output (USItype, xh),			\
+	     "=r" __ll_check_output (USItype, xl),			\
+	     "=&r" (__t0), "=&r" (__t1), "=r" (__t2)			\
+	   : "r" ((USItype) (a)),					\
+	     "r" ((USItype) (b)) __CLOBBER_CC );			\
+  } while (0)
+#  define UMUL_TIME 20
+# else
+#  define umul_ppmm(xh, xl, a, b)					\
+  do {									\
+    /* Generate umull, under compiler control.  */			\
+    register UDItype __t0 = (UDItype)(USItype)(a) * (USItype)(b);	\
+    (xl) = (USItype)__t0;						\
+    (xh) = (USItype)(__t0 >> 32);					\
+  } while (0)
+#  define UMUL_TIME 3
+# endif
 # define UDIV_TIME 100
-# if (defined __ARM_ARCH && __ARM_ARCH >= 5)
-#  define count_leading_zeros(count, x) \
-  __asm__ ("clz %0, %1"                                                 \
-		   : "=r" ((count))                                     \
-		   : "r" ((USItype)(x)))
-# endif /* __ARM_ARCH >= 5 */
 #endif /* __arm__ */
+
+#if defined(__arm__)
+/* Let gcc decide how best to implement count_leading_zeros.  */
+#define count_leading_zeros(COUNT,X)	((COUNT) = __builtin_clz (X))
+#define count_trailing_zeros(COUNT,X)   ((COUNT) = __builtin_ctz (X))
+#define COUNT_LEADING_ZEROS_0 32
+#endif
 
 /***************************************
  **********  ARM64 / Aarch64  **********
