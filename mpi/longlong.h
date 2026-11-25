@@ -1065,7 +1065,7 @@ typedef unsigned int UTItype __attribute__ ((mode (TI)));
 	     "rJ" ((USItype)(al)),                                      \
 	     "rI" ((USItype)(bl))                                       \
 	   __CLOBBER_CC)
-# if defined (__sparc_v8__) || defined(__sparcv8)
+# if defined (__sparc_v8__) || defined(__sparcv8) || defined (__sparc_v9__)
 /* Don't match immediate range because, 1) it is not often useful,
    2) the 'I' flag thinks of the range as a 13 bit signed interval,
    while we want to match a 13 bit interval, sign extended to 32 bits,
@@ -1091,7 +1091,7 @@ typedef unsigned int UTItype __attribute__ ((mode (TI)));
   } while (0)
 #   define UDIV_TIME 25
 #  endif /*!SUPERSPARC */
-# else /* ! __sparc_v8__ */
+# else /* ! __sparc_v8__ && ! __sparc_v9__ */
 #  if defined (__sparclite__)
 /* This has hardware multiply but not divide.  It also has two additional
    instructions scan (ffs from high bit) and divscc.  */
@@ -1157,7 +1157,7 @@ typedef unsigned int UTItype __attribute__ ((mode (TI)));
    implementations might change this.  Therefore, leave COUNT_LEADING_ZEROS_0
    undefined.  */
 #  endif /* !__sparclite__ */
-# endif /* !__sparc_v8__ */
+# endif /* ! __sparc_v8__ && ! __sparc_v9__ */
 /* Default to sparc v7 versions of umul_ppmm and udiv_qrnnd.  */
 # ifndef umul_ppmm
 #  define umul_ppmm(w1, w0, u, v) \
