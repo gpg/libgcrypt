@@ -624,7 +624,8 @@ extern USItype __udiv_qrnnd (USItype *, USItype, USItype, USItype);
 	     "d" ((USItype)(bh)),                                       \
 	     "1" ((USItype)(al)),                                       \
 	     "g" ((USItype)(bl)))
-# if (defined (__mc68020__) || defined (__NeXT__) || defined(mc68020))
+# if (defined (__mc68020__) || defined (__NeXT__) || defined(mc68020)) \
+     && !defined (__mc68060__)
 #  define umul_ppmm(w1, w0, u, v) \
   __asm__ ("mulu%.l %3,%1:%0"                                           \
 	   : "=d" __ll_check_output (USItype, w0),                      \
@@ -647,11 +648,6 @@ extern USItype __udiv_qrnnd (USItype *, USItype, USItype, USItype);
 	   : "0" ((USItype)(n0)),                                       \
 	     "1" ((USItype)(n1)),                                       \
 	     "dmi" ((USItype)(d)))
-#  define count_leading_zeros(count, x) \
-  __asm__ ("bfffo %1{%b2:%b2},%0"                                       \
-	   : "=d" __ll_check_output (USItype, count)                    \
-	   : "od" ((USItype)(x)), "n" (0))
-#  define COUNT_LEADING_ZEROS_0 32
 # else /* not mc68020 */
 #  define umul_ppmm(xh, xl, a, b) \
   do { USItype __umul_tmp1, __umul_tmp2;			  \
@@ -685,6 +681,14 @@ extern USItype __udiv_qrnnd (USItype *, USItype, USItype, USItype);
 #  define UMUL_TIME 100
 #  define UDIV_TIME 400
 # endif /* not mc68020 */
+# if (defined (__mc68020__) || defined (__NeXT__) || defined(mc68020)) \
+     && !defined (__mcpu32__)
+#  define count_leading_zeros(count, x) \
+  __asm__ ("bfffo %1{%b2:%b2},%0"                                       \
+	   : "=d" __ll_check_output (USItype, count)                    \
+	   : "od" ((USItype)(x)), "n" (0))
+#  define COUNT_LEADING_ZEROS_0 32
+# endif
 #endif /* mc68000 */
 
 
