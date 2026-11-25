@@ -148,6 +148,22 @@ extern const UQItype __clz_tab[256] attribute_hidden;
  ****  Begin CPU Specific Versions  ****
  ***************************************/
 
+#if defined (__aarch64__)
+
+#if W_TYPE_SIZE == 32
+#define count_leading_zeros(COUNT, X)	((COUNT) = __builtin_clz (X))
+#define count_trailing_zeros(COUNT, X)   ((COUNT) = __builtin_ctz (X))
+#define COUNT_LEADING_ZEROS_0 32
+#endif /* W_TYPE_SIZE == 32 */
+
+#if W_TYPE_SIZE == 64
+#define count_leading_zeros(COUNT, X)	((COUNT) = __builtin_clzll (X))
+#define count_trailing_zeros(COUNT, X)   ((COUNT) = __builtin_ctzll (X))
+#define COUNT_LEADING_ZEROS_0 64
+#endif /* W_TYPE_SIZE == 64 */
+
+#endif /* __aarch64__ */
+
 #if defined (__alpha) && W_TYPE_SIZE == 64
 /* There is a bug in g++ before version 5 that
    errors on __builtin_alpha_umulh.  */
@@ -320,14 +336,6 @@ extern UDItype __udiv_qrnnd (UDItype *, UDItype, UDItype, UDItype);
              : "r" (__m0),                                              \
                "r" (__m1));                                             \
     (ph) = __ph; \
-  } while (0)
-# define count_leading_zeros(count, x) \
-  do {                                                                  \
-    UDItype __co;                                                       \
-    __asm__ ("clz %0, %1\n"                                             \
-             : "=r" (__co)                                              \
-             : "r" ((UDItype)(x)));                                     \
-    (count) = __co;                                                     \
   } while (0)
 #endif /* __aarch64__ */
 
