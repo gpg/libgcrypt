@@ -65,11 +65,7 @@ void *
 _gcry_private_malloc (size_t n)
 {
   if (!n)
-    {
-      gpg_err_set_errno (EINVAL);
-      return NULL; /* Allocating 0 bytes is undefined - we better return
-                      an error to detect such coding errors.  */
-    }
+    n++;
 
   return malloc( n );
 }
@@ -84,11 +80,7 @@ void *
 _gcry_private_malloc_secure (size_t n, int xhint)
 {
   if (!n)
-    {
-      gpg_err_set_errno (EINVAL);
-      return NULL; /* Allocating 0 bytes is undefined - better return an
-                      error to detect such coding errors.  */
-    }
+    n++;
 
   return _gcry_secmem_malloc (n, xhint);
 }
