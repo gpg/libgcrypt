@@ -39,6 +39,7 @@
 #include "../src/gcrypt-testapi.h"
 
 #define PGM "basic"
+#define NEED_MISMATCH
 #include "t-common.h"
 
 #if __GNUC__ >= 4
@@ -73,22 +74,6 @@ test_spec_pubkey_t;
 static int in_fips_mode;
 
 #define MAX_DATA_LEN 1040
-
-
-static void
-mismatch (const void *expected, size_t expectedlen,
-          const void *computed, size_t computedlen)
-{
-  const unsigned char *p;
-
-  fprintf (stderr, "expected:");
-  for (p = expected; expectedlen; p++, expectedlen--)
-    fprintf (stderr, " %02x", *p);
-  fprintf (stderr, "\ncomputed:");
-  for (p = computed; computedlen; p++, computedlen--)
-    fprintf (stderr, " %02x", *p);
-  fprintf (stderr, "\n");
-}
 
 
 /* Convert STRING consisting of hex characters into its binary
@@ -246,7 +231,7 @@ progress_handler (void *cb_data, const char *what, int printchar,
      defined(HAVE_COMPATIBLE_GCC_WIN64_PLATFORM_AS)) && \
     defined(__SSE2__)
 # define CLUTTER_VECTOR_REGISTER_AMD64 1
-# define CLUTTER_VECTOR_REGISTER_COUNT 16
+# define CLUTTER_VECTOR_REGISTER_COUNT 32
 #elif defined(__i386__) && SIZEOF_UNSIGNED_LONG == 4 && __GNUC__ >= 4 && \
       defined(HAVE_GCC_INLINE_ASM_SSSE3) && defined(__SSE2__)
 # define CLUTTER_VECTOR_REGISTER_I386 1
@@ -261,6 +246,15 @@ progress_handler (void *cb_data, const char *what, int printchar,
       defined(__ARM_NEON)
 # define CLUTTER_VECTOR_REGISTER_NEON 1
 # define CLUTTER_VECTOR_REGISTER_COUNT 16
+#elif defined(HAVE_GCC_INLINE_ASM_RISCV_V) && \
+      defined(__riscv)
+# define CLUTTER_VECTOR_REGISTER_RISCV 1
+# undef CLUTTER_VECTOR_REGISTER_COUNT
+#elif defined(HAVE_COMPATIBLE_CC_PPC_ALTIVEC) && \
+      defined(HAVE_GCC_INLINE_ASM_PPC_ALTIVEC) && \
+      defined(__POWER8_VECTOR__)
+# define CLUTTER_VECTOR_REGISTER_PPC 1
+# define CLUTTER_VECTOR_REGISTER_COUNT 64
 #endif
 
 
@@ -295,87 +289,216 @@ static inline ALWAYS_INLINE void
 clutter_vector_registers(void)
 {
 #ifdef CLUTTER_VECTOR_REGISTER_COUNT
-  unsigned char data[CLUTTER_VECTOR_REGISTER_COUNT][16];
+  static unsigned char data[CLUTTER_VECTOR_REGISTER_COUNT][16];
+  static int data_init;
+#endif
+#if defined(CLUTTER_VECTOR_REGISTER_AMD64) || \
+    defined(CLUTTER_VECTOR_REGISTER_I386)
+  static int have_ymm;
+  static int have_zmm;
+#endif
+  static int have_vectors;
+  static struct
+  {
+    const char *match;
+    int *out_have;
+    int required;
+    int have;
+  } hwfeatures[] =
+    {
 #if defined(CLUTTER_VECTOR_REGISTER_AARCH64) || \
     defined(CLUTTER_VECTOR_REGISTER_NEON)
-  static int init;
-  static int have_neon;
+      { "arm-neon:",      &have_vectors, 1, 0 },
+#elif defined(CLUTTER_VECTOR_REGISTER_AMD64) || \
+      defined(CLUTTER_VECTOR_REGISTER_I386)
+      { "intel-ssse3:",   &have_vectors, 1, 0 },
+      { "intel-avx:",     &have_ymm, 0, 0 },
+      { "intel-avx512:",  &have_zmm, 0, 0 },
+#elif defined(CLUTTER_VECTOR_REGISTER_RISCV)
+      { "riscv-v:",       &have_vectors, 1, 0 },
+#elif defined(CLUTTER_VECTOR_REGISTER_PPC)
+      { "ppc-arch_2_07:", &have_vectors, 1, 0 },
+#endif
+    };
+  static int hwf_init = ((int)DIM(hwfeatures) == 0);
 
-  if (!init)
+  if (!hwf_init)
     {
-      char *string;
-
-      string = gcry_get_config (0, "hwflist");
-      if (string)
+      char *hwflist = gcry_get_config (0, "hwflist");
+      if (hwflist)
 	{
-	  have_neon = (strstr(string, "arm-neon:") != NULL);
-	  xfree(string);
+	  int i;
+
+	  for (i = 0; i < (int)DIM(hwfeatures); i++)
+	    {
+	      int have = (strstr(hwflist, hwfeatures[i].match) != NULL);
+	      hwfeatures[i].have = have;
+	      *hwfeatures[i].out_have |= have;
+	    }
+
+	  xfree(hwflist);
 	}
-      init = 1;
+
+      hwf_init = 1;
     }
 
-  if (!have_neon)
+  if (!have_vectors)
     return;
-#elif defined(CLUTTER_VECTOR_REGISTER_I386)
-  static int init;
-  static int have_ssse3;
 
-  if (!init)
+#ifdef CLUTTER_VECTOR_REGISTER_COUNT
+  if (!data_init)
     {
-      char *string;
-
-      string = gcry_get_config (0, "hwflist");
-      if (string)
-	{
-	  have_ssse3 = (strstr(string, "intel-ssse3:") != NULL);
-	  xfree(string);
-	}
-      init = 1;
+      prepare_vector_data(data);
+      data_init = 1;
     }
-
-  if (!have_ssse3)
-    return;
 #endif
 
-  prepare_vector_data(data);
-
 #if defined(CLUTTER_VECTOR_REGISTER_AMD64)
-  asm volatile("movdqu (0 * 16)(%[data]), %%xmm0\n"
-	       "movdqu (1 * 16)(%[data]), %%xmm1\n"
-	       "movdqu (2 * 16)(%[data]), %%xmm2\n"
-	       "movdqu (3 * 16)(%[data]), %%xmm3\n"
-	       "movdqu (4 * 16)(%[data]), %%xmm4\n"
-	       "movdqu (5 * 16)(%[data]), %%xmm5\n"
-	       "movdqu (6 * 16)(%[data]), %%xmm6\n"
-	       "movdqu (7 * 16)(%[data]), %%xmm7\n"
-	       "movdqu (8 * 16)(%[data]), %%xmm8\n"
-	       "movdqu (9 * 16)(%[data]), %%xmm9\n"
-	       "movdqu (10 * 16)(%[data]), %%xmm10\n"
-	       "movdqu (11 * 16)(%[data]), %%xmm11\n"
-	       "movdqu (12 * 16)(%[data]), %%xmm12\n"
-	       "movdqu (13 * 16)(%[data]), %%xmm13\n"
-	       "movdqu (14 * 16)(%[data]), %%xmm14\n"
-	       "movdqu (15 * 16)(%[data]), %%xmm15\n"
-	      :
-	      : [data] "r" (&data[0])
-	      : "memory", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5",
-	        "xmm6", "xmm7", "xmm8", "xmm9", "xmm10", "xmm11", "xmm12",
-	        "xmm13", "xmm14", "xmm15"
-	      );
+  if (0)
+    { }
+# ifdef HAVE_GCC_INLINE_ASM_AVX512
+  else if (have_zmm)
+    asm volatile("vbroadcasti32x4 (0 * 16)(%[data]), %%zmm0\n"
+		 "vbroadcasti32x4 (1 * 16)(%[data]), %%zmm1\n"
+		 "vbroadcasti32x4 (2 * 16)(%[data]), %%zmm2\n"
+		 "vbroadcasti32x4 (3 * 16)(%[data]), %%zmm3\n"
+		 "vbroadcasti32x4 (4 * 16)(%[data]), %%zmm4\n"
+		 "vbroadcasti32x4 (5 * 16)(%[data]), %%zmm5\n"
+		 "vbroadcasti32x4 (6 * 16)(%[data]), %%zmm6\n"
+		 "vbroadcasti32x4 (7 * 16)(%[data]), %%zmm7\n"
+		 "vbroadcasti32x4 (8 * 16)(%[data]), %%zmm8\n"
+		 "vbroadcasti32x4 (9 * 16)(%[data]), %%zmm9\n"
+		 "vbroadcasti32x4 (10 * 16)(%[data]), %%zmm10\n"
+		 "vbroadcasti32x4 (11 * 16)(%[data]), %%zmm11\n"
+		 "vbroadcasti32x4 (12 * 16)(%[data]), %%zmm12\n"
+		 "vbroadcasti32x4 (13 * 16)(%[data]), %%zmm13\n"
+		 "vbroadcasti32x4 (14 * 16)(%[data]), %%zmm14\n"
+		 "vbroadcasti32x4 (15 * 16)(%[data]), %%zmm15\n"
+		 "vbroadcasti32x4 (16 * 16)(%[data]), %%zmm16\n"
+		 "vbroadcasti32x4 (17 * 16)(%[data]), %%zmm17\n"
+		 "vbroadcasti32x4 (18 * 16)(%[data]), %%zmm18\n"
+		 "vbroadcasti32x4 (19 * 16)(%[data]), %%zmm19\n"
+		 "vbroadcasti32x4 (20 * 16)(%[data]), %%zmm20\n"
+		 "vbroadcasti32x4 (21 * 16)(%[data]), %%zmm21\n"
+		 "vbroadcasti32x4 (22 * 16)(%[data]), %%zmm22\n"
+		 "vbroadcasti32x4 (23 * 16)(%[data]), %%zmm23\n"
+		 "vbroadcasti32x4 (24 * 16)(%[data]), %%zmm24\n"
+		 "vbroadcasti32x4 (25 * 16)(%[data]), %%zmm25\n"
+		 "vbroadcasti32x4 (26 * 16)(%[data]), %%zmm26\n"
+		 "vbroadcasti32x4 (27 * 16)(%[data]), %%zmm27\n"
+		 "vbroadcasti32x4 (28 * 16)(%[data]), %%zmm28\n"
+		 "vbroadcasti32x4 (29 * 16)(%[data]), %%zmm29\n"
+		 "vbroadcasti32x4 (30 * 16)(%[data]), %%zmm30\n"
+		 "vbroadcasti32x4 (31 * 16)(%[data]), %%zmm31\n"
+		 :
+		 : [data] "r" (&data[0])
+		 : "memory", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5",
+		   "xmm6", "xmm7", "xmm8", "xmm9", "xmm10", "xmm11", "xmm12",
+		   "xmm13", "xmm14", "xmm15"
+#  ifdef __AVX512F__
+		   , "xmm16", "xmm17", "xmm18", "xmm19", "xmm20", "xmm21",
+		   "xmm22", "xmm23", "xmm24", "xmm25", "xmm26", "xmm27",
+		   "xmm28", "xmm29", "xmm30", "xmm31"
+#  endif
+		 );
+# endif
+# ifdef HAVE_GCC_INLINE_ASM_AVX
+  else if (have_ymm)
+    asm volatile("vbroadcastf128 (0 * 16)(%[data]), %%ymm0\n"
+		 "vbroadcastf128 (1 * 16)(%[data]), %%ymm1\n"
+		 "vbroadcastf128 (2 * 16)(%[data]), %%ymm2\n"
+		 "vbroadcastf128 (3 * 16)(%[data]), %%ymm3\n"
+		 "vbroadcastf128 (4 * 16)(%[data]), %%ymm4\n"
+		 "vbroadcastf128 (5 * 16)(%[data]), %%ymm5\n"
+		 "vbroadcastf128 (6 * 16)(%[data]), %%ymm6\n"
+		 "vbroadcastf128 (7 * 16)(%[data]), %%ymm7\n"
+		 "vbroadcastf128 (8 * 16)(%[data]), %%ymm8\n"
+		 "vbroadcastf128 (9 * 16)(%[data]), %%ymm9\n"
+		 "vbroadcastf128 (10 * 16)(%[data]), %%ymm10\n"
+		 "vbroadcastf128 (11 * 16)(%[data]), %%ymm11\n"
+		 "vbroadcastf128 (12 * 16)(%[data]), %%ymm12\n"
+		 "vbroadcastf128 (13 * 16)(%[data]), %%ymm13\n"
+		 "vbroadcastf128 (14 * 16)(%[data]), %%ymm14\n"
+		 "vbroadcastf128 (15 * 16)(%[data]), %%ymm15\n"
+		 :
+		 : [data] "r" (&data[0])
+		 : "memory", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5",
+		   "xmm6", "xmm7", "xmm8", "xmm9", "xmm10", "xmm11", "xmm12",
+		   "xmm13", "xmm14", "xmm15"
+		 );
+# endif
+  else
+    asm volatile("movdqu (0 * 16)(%[data]), %%xmm0\n"
+		 "movdqu (1 * 16)(%[data]), %%xmm1\n"
+		 "movdqu (2 * 16)(%[data]), %%xmm2\n"
+		 "movdqu (3 * 16)(%[data]), %%xmm3\n"
+		 "movdqu (4 * 16)(%[data]), %%xmm4\n"
+		 "movdqu (5 * 16)(%[data]), %%xmm5\n"
+		 "movdqu (6 * 16)(%[data]), %%xmm6\n"
+		 "movdqu (7 * 16)(%[data]), %%xmm7\n"
+		 "movdqu (8 * 16)(%[data]), %%xmm8\n"
+		 "movdqu (9 * 16)(%[data]), %%xmm9\n"
+		 "movdqu (10 * 16)(%[data]), %%xmm10\n"
+		 "movdqu (11 * 16)(%[data]), %%xmm11\n"
+		 "movdqu (12 * 16)(%[data]), %%xmm12\n"
+		 "movdqu (13 * 16)(%[data]), %%xmm13\n"
+		 "movdqu (14 * 16)(%[data]), %%xmm14\n"
+		 "movdqu (15 * 16)(%[data]), %%xmm15\n"
+		 :
+		 : [data] "r" (&data[0])
+		 : "memory", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5",
+		   "xmm6", "xmm7", "xmm8", "xmm9", "xmm10", "xmm11", "xmm12",
+		   "xmm13", "xmm14", "xmm15"
+		 );
 #elif defined(CLUTTER_VECTOR_REGISTER_I386)
-  asm volatile("movdqu (0 * 16)(%[data]), %%xmm0\n"
-	       "movdqu (1 * 16)(%[data]), %%xmm1\n"
-	       "movdqu (2 * 16)(%[data]), %%xmm2\n"
-	       "movdqu (3 * 16)(%[data]), %%xmm3\n"
-	       "movdqu (4 * 16)(%[data]), %%xmm4\n"
-	       "movdqu (5 * 16)(%[data]), %%xmm5\n"
-	       "movdqu (6 * 16)(%[data]), %%xmm6\n"
-	       "movdqu (7 * 16)(%[data]), %%xmm7\n"
-	      :
-	      : [data] "r" (&data[0])
-	      : "memory", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5",
-	        "xmm6", "xmm7"
-	      );
+  if (0)
+    { }
+# ifdef HAVE_GCC_INLINE_ASM_AVX512
+  else if (have_zmm)
+    asm volatile("vbroadcasti32x4 (0 * 16)(%[data]), %%zmm0\n"
+		 "vbroadcasti32x4 (1 * 16)(%[data]), %%zmm1\n"
+		 "vbroadcasti32x4 (2 * 16)(%[data]), %%zmm2\n"
+		 "vbroadcasti32x4 (3 * 16)(%[data]), %%zmm3\n"
+		 "vbroadcasti32x4 (4 * 16)(%[data]), %%zmm4\n"
+		 "vbroadcasti32x4 (5 * 16)(%[data]), %%zmm5\n"
+		 "vbroadcasti32x4 (6 * 16)(%[data]), %%zmm6\n"
+		 "vbroadcasti32x4 (7 * 16)(%[data]), %%zmm7\n"
+		 :
+		 : [data] "r" (&data[0])
+		 : "memory", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5",
+		   "xmm6", "xmm7"
+		);
+# endif
+# ifdef HAVE_GCC_INLINE_ASM_AVX
+  else if (have_ymm)
+    asm volatile("vbroadcastf128 (0 * 16)(%[data]), %%ymm0\n"
+		 "vbroadcastf128 (1 * 16)(%[data]), %%ymm1\n"
+		 "vbroadcastf128 (2 * 16)(%[data]), %%ymm2\n"
+		 "vbroadcastf128 (3 * 16)(%[data]), %%ymm3\n"
+		 "vbroadcastf128 (4 * 16)(%[data]), %%ymm4\n"
+		 "vbroadcastf128 (5 * 16)(%[data]), %%ymm5\n"
+		 "vbroadcastf128 (6 * 16)(%[data]), %%ymm6\n"
+		 "vbroadcastf128 (7 * 16)(%[data]), %%ymm7\n"
+		 :
+		 : [data] "r" (&data[0])
+		 : "memory", "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "ymm5",
+		   "ymm6", "ymm7"
+		);
+# endif
+  else
+    asm volatile("movdqu (0 * 16)(%[data]), %%xmm0\n"
+		 "movdqu (1 * 16)(%[data]), %%xmm1\n"
+		 "movdqu (2 * 16)(%[data]), %%xmm2\n"
+		 "movdqu (3 * 16)(%[data]), %%xmm3\n"
+		 "movdqu (4 * 16)(%[data]), %%xmm4\n"
+		 "movdqu (5 * 16)(%[data]), %%xmm5\n"
+		 "movdqu (6 * 16)(%[data]), %%xmm6\n"
+		 "movdqu (7 * 16)(%[data]), %%xmm7\n"
+		 :
+		 : [data] "r" (&data[0])
+		 : "memory", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5",
+		   "xmm6", "xmm7"
+		);
 #elif defined(CLUTTER_VECTOR_REGISTER_AARCH64)
   asm volatile("mov x0, %[ptr]\n"
 	       "ld1 {v0.16b}, [x0], #16\n"
@@ -440,9 +563,84 @@ clutter_vector_registers(void)
 	       : "r0", "q0", "q1", "q2", "q3", "q4", "q5", "q6", "q7",
 	         "q8", "q9", "q10", "q11", "q12", "q13", "q14", "q15",
 	         "memory");
+#elif defined(CLUTTER_VECTOR_REGISTER_RISCV)
+  asm volatile(".option push;\n"
+	       ".option arch, +v;\n"
+	       "vsetvli t0, %0, e8, m4, ta, ma;\n"
+	       "vid.v v0;\n"
+	       "vid.v v4;\n"
+	       "vid.v v8;\n"
+	       "vid.v v12;\n"
+	       "vid.v v16;\n"
+	       "vid.v v20;\n"
+	       "vid.v v24;\n"
+	       "vid.v v28;\n"
+	       "vadd.vx v4, v4, t0;\n"
+	       "add t1, t0, t0;\n"
+	       "vadd.vx v8, v8, t1;\n"
+	       "add t1, t1, t0;\n"
+	       "vadd.vx v12, v12, t1;\n"
+	       "add t1, t1, t0;\n"
+	       "vadd.vx v16, v16, t1;\n"
+	       "add t1, t1, t0;\n"
+	       "vadd.vx v20, v20, t1;\n"
+	       "add t1, t1, t0;\n"
+	       "add t0, t1, t0;\n"
+	       "vadd.vx v24, v24, t1;\n"
+	       "vadd.vx v28, v28, t0;\n"
+	       ".option pop;\n"
+	       :
+	       : "r" (~0)
+	       : "memory", "vl", "vtype", "t0", "t1",
+		 "v0", "v1", "v2", "v3",
+		 "v4", "v5", "v6", "v7",
+		 "v8", "v9", "v10", "v11",
+		 "v12", "v13", "v14", "v15",
+		 "v16", "v17", "v18", "v19",
+		 "v20", "v21", "v22", "v23",
+		 "v24", "v25", "v26", "v27",
+		 "v28", "v29", "v30", "v31");
+#elif defined(CLUTTER_VECTOR_REGISTER_PPC)
+  #define FILL_VECS_10(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9) \
+	asm volatile("lxvd2x "#v0", %y0\n" \
+		     "lxvd2x "#v1", %y1\n" \
+		     "lxvd2x "#v2", %y2\n" \
+		     "lxvd2x "#v3", %y3\n" \
+		     "lxvd2x "#v4", %y4\n" \
+		     "lxvd2x "#v5", %y5\n" \
+		     "lxvd2x "#v6", %y6\n" \
+		     "lxvd2x "#v7", %y7\n" \
+		     "lxvd2x "#v8", %y8\n" \
+		     "lxvd2x "#v9", %y9\n" \
+		     : \
+		     : "Z" (data[v0][0]), "Z" (data[v1][0]), \
+		       "Z" (data[v2][0]), "Z" (data[v3][0]), \
+		       "Z" (data[v4][0]), "Z" (data[v5][0]), \
+		       "Z" (data[v6][0]), "Z" (data[v7][0]), \
+		       "Z" (data[v8][0]), "Z" (data[v9][0]) \
+		     : "vs" #v0, "vs" #v1, "vs" #v2, "vs" #v3, \
+		       "vs" #v4, "vs" #v5, "vs" #v6, "vs" #v7, \
+		       "vs" #v8, "vs" #v9, "memory");
+  #define FILL_VECS_4(v0, v1, v2, v3) \
+	asm volatile("lxvd2x "#v0", %y0\n" \
+		     "lxvd2x "#v1", %y1\n" \
+		     "lxvd2x "#v2", %y2\n" \
+		     "lxvd2x "#v3", %y3\n" \
+		     : \
+		     : "Z" (data[v0][0]), "Z" (data[v1][0]), \
+		       "Z" (data[v2][0]), "Z" (data[v3][0]) \
+		     : "vs" #v0, "vs" #v1, "vs" #v2, "vs" #v3, \
+		       "memory");
+  FILL_VECS_10(0, 1, 2, 3, 4, 5, 6, 7, 8, 9);
+  FILL_VECS_10(10, 11, 12, 13, 14, 15, 16, 17, 18, 19);
+  FILL_VECS_10(20, 21, 22, 23, 24, 25, 26, 27, 28, 29);
+  FILL_VECS_10(30, 31, 32, 33, 34, 35, 36, 37, 38, 39);
+  FILL_VECS_10(40, 41, 42, 43, 44, 45, 46, 47, 48, 49);
+  FILL_VECS_10(50, 51, 52, 53, 54, 55, 56, 57, 58, 59);
+  FILL_VECS_4(60, 61, 62, 63);
+  #undef FILL_VECS_10
+  #undef FILL_VECS_4
 #endif
-
-#endif /* CLUTTER_VECTOR_REGISTER_COUNT */
 }
 
 
@@ -11045,6 +11243,107 @@ check_stream_cipher (void)
 }
 
 
+#if USE_SALSA20
+static void
+check_salsa20_block_counter (void)
+{
+  static const struct
+  {
+    int algo;
+    const char *iv;
+    const char *out;
+  } tv[] =
+    {
+      { GCRY_CIPHER_SALSA20,
+        "0102030405060708feffffff00000000",
+        "29f8daaf88e94b8803eebdd7c6529f503a270cbcea797681c3a8419c7e69ec8f"
+        "34bb34fbadbc78d54699b24bd6ccdbb9ea3c81295198ed85338dac20c6888bb2"
+        "03556063cd90830e614a97c43b4278e3eb6b6a3e91f837e0622c0791679377b8"
+        "4fc9b35f4794df0edfa202618b304dd8eb1e89c66e2d8dbcb9c46dc0246eb666"
+        "7553d5b2ebb0245f13b23383e89d7959603772aeeaecdefd07983e2589b60376"
+        "6ea9c940313ab9447b182d6bc81adc33e6c2d6ad7b065d7ff46b29b47839a5c8"
+        "e6f3bff8a32d5b94fadfaab81d81d22f30570ef5ddaa066bc9678226c4432cc0"
+        "bfcc4e52d9604afe2e93b4bd864879ad4c7f862c5422dba9476e955fafbd6cc0"
+        "03ed0e7f0e5c872a87dc97ee0fb47f45b62dcdcaba5c267d3efe479f97c18e4f"
+        "35f195f475c64977fb108b6bef5608de7d7d869e252e82f1591b9ac89a42b411"
+      },
+      { GCRY_CIPHER_SALSA20,
+        "0102030405060708ffffffffffffffff",
+        "fd719c60c32e5d32097e9fdf3628ac56716f1bb49f4e00315cf639b9508141e8"
+        "ba1428b9ba29e3ab38036426a9ca9e16482eb254ce5ce2d2b8392dfac1664a29"
+        "67d3c3a70cf9352b1b35f4babe33ef661658105cad7e18a42496bc51119accd4"
+        "0953038a9573de32922d9b34660c044637dfdc77037b62c8ca4576ef4c08f650"
+      },
+      { GCRY_CIPHER_SALSA20R12,
+        "0102030405060708ffffffff00000000",
+        "b0e67dd1433028591322fbd6ffd2bebbee241181f30a8924fa5972d1c42dafd6"
+        "a2ffa7e8146837878ec41764e0ff06480b046c9f251e4dce6d84517e0eca3a0d"
+        "49bc1f43faaad6d5c3adeb1fdaecc0c932825b6febedb8857d15032b873d47a2"
+        "5df47100b21ac6d525d52a471555b43c335bd952de91a501fd882fe2da14e0c0"
+      }
+    };
+  static const unsigned char key[33] =
+    "\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10"
+    "\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f\x20";
+  unsigned char buf[320];
+  gcry_cipher_hd_t hd;
+  gcry_error_t err;
+  unsigned int i;
+
+  if (verbose)
+    fprintf (stderr, "  Starting Salsa20 block counter checks.\n");
+
+  for (i = 0; i < DIM (tv); i++)
+    {
+      unsigned char *iv, *out;
+      size_t ivlen, outlen;
+
+      if (gcry_cipher_test_algo (tv[i].algo) && in_fips_mode)
+        {
+          if (verbose)
+            fprintf (stderr, "  algorithm %d not available in fips mode\n",
+                     tv[i].algo);
+          continue;
+        }
+
+      iv = hex2buffer (tv[i].iv, &ivlen);
+      out = hex2buffer (tv[i].out, &outlen);
+
+      err = gcry_cipher_open (&hd, tv[i].algo, GCRY_CIPHER_MODE_STREAM, 0);
+      if (err)
+        {
+          fail ("salsa20 counter, gcry_cipher_open failed: %s\n",
+                gpg_strerror (err));
+          xfree (iv);
+          xfree (out);
+          continue;
+        }
+
+      memset (buf, 0, outlen);
+      err = gcry_cipher_setkey (hd, key, 32);
+      if (!err)
+        err = gcry_cipher_setiv (hd, iv, ivlen);
+      if (!err)
+        err = gcry_cipher_encrypt (hd, buf, outlen, NULL, 0);
+      if (err)
+        fail ("salsa20 counter, test %u failed: %s\n", i, gpg_strerror (err));
+      else if (memcmp (buf, out, outlen))
+        {
+          mismatch (out, outlen, buf, outlen);
+          fail ("salsa20 counter, test %u: mismatch\n", i);
+        }
+
+      gcry_cipher_close (hd);
+      xfree (iv);
+      xfree (out);
+    }
+
+  if (verbose)
+    fprintf (stderr, "  Completed Salsa20 block counter checks.\n");
+}
+#endif /*USE_SALSA20*/
+
+
 static void
 check_stream_cipher_large_block (void)
 {
@@ -12318,6 +12617,8 @@ check_one_cipher_ctr_reset (gcry_cipher_hd_t hd, int algo, int mode,
   else
     ivlen = 16;
 
+  assert (ivlen <= sizeof (iv));
+
   /* Little-endian fill. */
   for (i = 0; i < 4; i++)
     iv[i + 0] = (ctr_low_bits >> (i * 8)) & 0xff;
@@ -13452,6 +13753,163 @@ cipher_ctr_bulk_test (int cipher_algo)
 }
 
 
+/* Check GCM-SIV encryption of 128-bit block cipher against keystream
+   generated with ECB.  Message encryption key is derived with ECB and
+   keystream counter is taken from the tag. */
+static void
+cipher_gcm_siv_bulk_test (int cipher_algo)
+{
+  static const unsigned char key[32] = {
+      0x06,0x9A,0x00,0x7F,0xC7,0x6A,0x45,0x9F,
+      0x98,0xBA,0xF9,0x17,0xFE,0xDF,0x95,0x21,
+      0x3E,0x1D,0x58,0x22,0x69,0x0C,0xB1,0x4A,
+      0x77,0xE5,0x0B,0x93,0xC4,0x2F,0x8D,0x61
+    };
+  static const unsigned int nblks[] = {
+      0, 1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17, 31, 32, 33, 63, 64, 65,
+      127, 128, 129
+    };
+  static const unsigned int tails[] = { 0, 1, 15 };
+  const size_t maxlen = 129 * 16 + 15;
+  gcry_cipher_hd_t hd_ecb = NULL;
+  gcry_cipher_hd_t hd_siv = NULL;
+  unsigned char *plain, *ciphertext, *expect;
+  unsigned char nonce[12], tag[16], ctr[16], ks[16], blk[16];
+  unsigned char enc_key[32];
+  const char *cipher;
+  unsigned int keylen;
+  size_t i, j, k, t, len;
+  gcry_error_t err;
+
+  if (gcry_cipher_test_algo (cipher_algo))
+    return;
+  if (gcry_cipher_get_algo_blklen (cipher_algo) != 16)
+    return;
+  keylen = gcry_cipher_get_algo_keylen (cipher_algo);
+  if (keylen != 16 && keylen != 32)
+    return;
+  cipher = gcry_cipher_algo_name (cipher_algo);
+
+  if (verbose)
+    fprintf (stderr, "    checking GCM-SIV bulk encryption for %s [%i]\n",
+             cipher, cipher_algo);
+
+  plain = xmalloc (maxlen);
+  ciphertext = xmalloc (maxlen);
+  expect = xmalloc (maxlen);
+
+  for (i = 0; i < maxlen; i++)
+    plain[i] = i * 7 + 1;
+
+  err = gcry_cipher_open (&hd_ecb, cipher_algo, GCRY_CIPHER_MODE_ECB, 0);
+  if (!err)
+    err = gcry_cipher_open (&hd_siv, cipher_algo, GCRY_CIPHER_MODE_GCM_SIV, 0);
+  if (err)
+    {
+      fail ("%s-GCM-SIV bulk test, gcry_cipher_open failed: %s\n",
+            cipher, gpg_strerror (err));
+      goto out;
+    }
+
+  for (i = 0; i < DIM (nblks); i++)
+    for (t = 0; t < DIM (tails); t++)
+      {
+        len = nblks[i] * 16 + tails[t];
+        memset (nonce, 0x5a, sizeof (nonce));
+        nonce[0] = i;
+        nonce[1] = t;
+
+        err = gcry_cipher_setkey (hd_siv, key, keylen);
+        if (!err)
+          err = gcry_cipher_setiv (hd_siv, nonce, sizeof (nonce));
+        if (!err)
+          err = gcry_cipher_authenticate (hd_siv, key, i);
+        if (!err)
+          err = gcry_cipher_encrypt (hd_siv, ciphertext, len, plain, len);
+        if (!err)
+          err = gcry_cipher_gettag (hd_siv, tag, sizeof (tag));
+        if (err)
+          {
+            fail ("%s-GCM-SIV bulk test, encryption failed (len %u): %s\n",
+                  cipher, (unsigned int)len, gpg_strerror (err));
+            goto out;
+          }
+
+        /* Message encryption key from master key and nonce. */
+        err = gcry_cipher_setkey (hd_ecb, key, keylen);
+        for (k = 0; !err && k < keylen / 8; k++)
+          {
+            blk[0] = 2 + k;
+            blk[1] = blk[2] = blk[3] = 0;
+            memcpy (blk + 4, nonce, sizeof (nonce));
+            err = gcry_cipher_encrypt (hd_ecb, blk, sizeof (blk), NULL, 0);
+            memcpy (enc_key + k * 8, blk, 8);
+          }
+        if (!err)
+          err = gcry_cipher_setkey (hd_ecb, enc_key, keylen);
+
+        /* Keystream from tag, with low 32 bits as little-endian counter. */
+        memcpy (ctr, tag, sizeof (ctr));
+        ctr[15] |= 0x80;
+        for (j = 0; !err && j < len; j += 16)
+          {
+            err = gcry_cipher_encrypt (hd_ecb, ks, sizeof (ks),
+                                       ctr, sizeof (ctr));
+            for (k = 0; k < 16 && j + k < len; k++)
+              expect[j + k] = plain[j + k] ^ ks[k];
+            for (k = 0; k < 4; k++)
+              if (++ctr[k])
+                break;
+          }
+        if (err)
+          {
+            fail ("%s-GCM-SIV bulk test, ECB encryption failed: %s\n",
+                  cipher, gpg_strerror (err));
+            goto out;
+          }
+
+        if (memcmp (ciphertext, expect, len))
+          {
+            fail ("%s-GCM-SIV bulk test, ciphertext mismatch (len %u)\n",
+                  cipher, (unsigned int)len);
+            goto out;
+          }
+
+        err = gcry_cipher_setkey (hd_siv, key, keylen);
+        if (!err)
+          err = gcry_cipher_setiv (hd_siv, nonce, sizeof (nonce));
+        if (!err)
+          err = gcry_cipher_authenticate (hd_siv, key, i);
+        if (!err)
+          err = gcry_cipher_set_decryption_tag (hd_siv, tag, sizeof (tag));
+        if (!err)
+          err = gcry_cipher_decrypt (hd_siv, expect, len, ciphertext, len);
+        if (!err)
+          err = gcry_cipher_checktag (hd_siv, tag, sizeof (tag));
+        if (err)
+          {
+            fail ("%s-GCM-SIV bulk test, decryption failed (len %u): %s\n",
+                  cipher, (unsigned int)len, gpg_strerror (err));
+            goto out;
+          }
+
+        if (memcmp (expect, plain, len))
+          {
+            fail ("%s-GCM-SIV bulk test, plaintext mismatch (len %u)\n",
+                  cipher, (unsigned int)len);
+            goto out;
+          }
+      }
+
+out:
+  gcry_cipher_close (hd_ecb);
+  gcry_cipher_close (hd_siv);
+  xfree (plain);
+  xfree (ciphertext);
+  xfree (expect);
+}
+
+
 /* Regression test for the 16-bit-overflow split in bulk CTR encryption: a
    single call spanning >= 0x10000 blocks must not reuse keystream nor drop the
    counter carry.  Reference keystream is built from ECB with a full-width
@@ -13703,6 +14161,7 @@ check_ciphers (void)
           cipher_cfb_bulk_test (algos[i]);
           cipher_ctr_bulk_test (algos[i]);
         }
+      cipher_gcm_siv_bulk_test (algos[i]);
     }
 
   for (i = 0; algos2[i]; i++)
@@ -13784,6 +14243,9 @@ check_cipher_modes(void)
   check_gcm_siv_cipher ();
   check_gost28147_cipher ();
   check_stream_cipher ();
+#if USE_SALSA20
+  check_salsa20_block_counter ();
+#endif
   check_stream_cipher_large_block ();
 
   if (verbose)
@@ -16192,6 +16654,7 @@ check_one_mac (int algo, const char *data, int datalen,
 	       const char *key, int keylen, const char *iv, int ivlen,
 	       const char *expect, int test_buffering)
 {
+  unsigned char big_bad_tag[64 * 2];
   gcry_mac_hd_t hd;
   unsigned char *p;
   unsigned int maclen;
@@ -16262,7 +16725,7 @@ check_one_mac (int algo, const char *data, int datalen,
         goto out;
     }
 
-  if (test_buffering)
+  if (test_buffering == 1)
     {
       for (i = 0; i < datalen; i++)
         {
@@ -16328,6 +16791,17 @@ check_one_mac (int algo, const char *data, int datalen,
                 piecelen = piecelen * 2 - ((piecelen != startlen) ? startlen : 0);
             }
         }
+      else if (test_buffering == 2)
+        {
+	  clutter_vector_registers();
+          err = gcry_mac_write (hd, data, datalen / 2);
+          if (!err)
+            {
+	      clutter_vector_registers();
+              err = gcry_mac_write (hd, data + datalen / 2,
+                                    datalen - datalen / 2);
+            }
+        }
       else
         {
 	  clutter_vector_registers();
@@ -16344,6 +16818,14 @@ check_one_mac (int algo, const char *data, int datalen,
   err = gcry_mac_verify (hd, expect, maclen);
   if (err)
     fail("algo %d, mac gcry_mac_verify failed: %s\n", algo, gpg_strerror (err));
+
+  clutter_vector_registers();
+  err = gcry_mac_verify (hd, big_bad_tag, sizeof(big_bad_tag));
+  if (gcry_err_code (err) != GPG_ERR_INV_LENGTH)
+    fail ("algo %d, gcry_mac_verify: oversized len %d not rejected: %s\n", algo,
+	  (int)sizeof(big_bad_tag), gpg_strerror (err));
+  if (err)
+    goto out;
 
   macoutlen = maclen;
   clutter_vector_registers();
@@ -17289,6 +17771,127 @@ check_mac (void)
         "\x12\x97\x6a\x08\xc4\x42\x6d\x0c\xe8\xa8\x24\x07\xc4\xf4\x82\x07"
         "\x80\xf8\xc2\x0a\xa7\x12\x02\xd1\xe2\x91\x79\xcb\xcb\x55\x5a\x57",
         "\x51\x54\xad\x0d\x2c\xb2\x6e\x01\x27\x4f\xc5\x11\x48\x49\x1f\x1b" },
+      /* Crafted to stress final reduction of vector implementations */
+      { GCRY_MAC_POLY1305,
+        "\xed\x2b\x47\x3b\x67\x72\x98\xd6\x9d\x70\xe7\x5b\x1e\x84\x00\x2d"
+        "\x3b\x63\x69\xcb\xaa\x33\x6c\xdf\xdf\x3f\xc5\x1b\x3b\x7f\x76\x59"
+        "\x78\xdd\x66\x4f\x81\x9f\xa1\x08\xa2\x1c\xe8\x00\x9b\x93\x7a\xbe"
+        "\x65\x9a\xce\x7f\x0d\x80\x52\x6d\x27\xe5\x68\x0f\x00\x07\x19\x6a"
+        "\xb7\x5c\x1e\x8b\x08\xfb\xcb\x35\x14\x74\x9a\x87\x25\x7a\x9a\x76"
+        "\x2c\xf1\x8f\x07\x36\x84\x0c\x05\x5d\x02\xae\xa8\x14\xa2\x08\x07"
+        "\x3a\xfc\x9b\xb0\x60\x0d\xff\x91\x16\xf4\x63\x9f\x72\x32\x56\x9a"
+        "\x3d\x09\x53\x5b\xa4\x77\x05\x1f\x74\x71\x37\x43\x8f\x56\xd6\xf2"
+        "\xea\x78\x12\x45\xf5\x82\x20\x46\x9d\x90\x7e\xb7\x43\x05\x46\xa4"
+        "\x5a\x59\xb8\xa2\x7c\x08\x8b\x6b\x17\x5b\x73\x1e\x57\x34\x7b\xa3"
+        "\x36\x43\xf4\xfb\x93\x48\x13\x52\xcb\x4c\x27\x50\xfa\x5d\x28\x97"
+        "\xb8\xd9\xbb\x98\x2b\x20\xbf\x02\x89\x6f\x27\x7a\x88\xd9\xa8\xce"
+        "\xe1\xe8\xf5\xb1\x9f\x63\x59\xa8\xd8\x62\xb5\xb9\x8a\x20\xe5\xb3"
+        "\x44\x30\x21\x7c\x40\x94\xce\x13\x9f\xc0\x20\x44\x81\x5f\x41\xf5"
+        "\xa5\xac\xeb\x4f\xc6\xa8\x80\xe9\xda\x37\xff\xaf\xb1\x15\x9f\xd1"
+        "\x08\x0f\xc3\xef\x84\x25\x99\x4d\x28\xdb\xe2\x1b\x03\x51\x52\xc5"
+        "\x8d\x83\x87\xb3\x47\xae\x30\x27\x06\x2b\x84\xde\xaf\xd8\x8c\x92"
+        "\xf1\xab\xa9\xb4\x19\x27\xc9\x24\x05\xff\x4b\x61\x4c\x8b\x1d\xde"
+        "\xbf\x4c\x2d\x25\x3a\x71\x63\xe2\x3c\xfc\x91\x94\xc8\x16\x78\xdc"
+        "\x6a\xa1\x99\x50\x26\x60\x8a\x74\x8b\x1f\x1e\x97\x96\x03\xd0\x79"
+        "\x99\x63\x9c\xd6\xe0\x9d\xc4\x3b\xb5\x3c\x72\x99\x74\x47\xdf\x1b"
+        "\xff\x07\x90\x16\xc5\x91\x0f\xcd\xb4\x66\x63\xc2\x13\x5e\x20\x70"
+        "\x01\x9e\x0e\x09\x6e\x48\x13\x7e\x93\xee\x6d\xb1\x35\x83\x61\x8b"
+        "\xb4\xfc\x2f\x4a\x14\x61\xd9\x53\x77\x3a\x82\xb8\xbc\x3b\x97\x3f"
+        "\x68\x61\x5d\xd4\xa0\x44\x8c\x0b\x0f\x60\xca\x5a\x9a\xbc\x29\xf1"
+        "\x68\x13\xa2\x27\xb0\x54\x40\x63\x62\x97\x75\xed\x18\x61\xf4\x8c"
+        "\x9a\xfe\xb6\xa6\x58\xe6\xd8\x60\xaa\x42\x75\x6d\x10\xb1\x77\xda"
+        "\x2f\x0b\xd2\x5d\xac\xde\x94\x50\x3c\xf1\x99\x71\x5e\xb2\x5b\x0c"
+        "\x1c\xb5\xd9\x59\x38\x7e\xaf\x4d\xc0\x24\x6e\x11\x44\x10\xb9\xe0"
+        "\x4d\x06\xc2\x6e\x72\x5e\x01\x33\x5a\x76\xe3\x0c\xec\x4c\x23\xf6"
+        "\xf9\x43\x93\xe9\xa5\x3c\x15\x10\xcb\x12\xcb\x1b\xc9\xe4\xce\x21"
+        "\x22\x9a\x94\x60\x27\x89\x0c\x05\x9e\xc9\x71\x1d\xce\x96\x06\x2b"
+        "\xbb\x9f\x68\xaf\xb3\xf2\x6d\xad\xab\xc4\x93\xda\x58\x7e\x45\xbd"
+        "\x18\x78\x17\x57\xee\x5b\x9a\xa0\xcf\x0e\x8f\x98\x24\x3e\xc1\xfb"
+        "\xed\x35\xd5\x6e\x26\x80\x0f\x73\x54\xfe\x2d\x72\x1e\x0b\x1b\x34"
+        "\x53\x77\x62\xf0\x1e\xe4\x03\x00\x86\xa9\xeb\x1a\xf4\xb6\x7e\xa2"
+        "\x88\x70\xe8\x4f\xf8\xa2\xc3\x7c\x9e\x01\xaa\x20\x7b\xb4\xc1\x8a"
+        "\x32\xa5\xab\xc4\x53\x5b\x59\x77\x8f\x38\x05\x42\x35\xc7\x0e\xd4"
+        "\x5c\xd8\x74\xe6\x6a\x52\xc8\xb9\x33\x34\x79\x17\xdd\xd7\x0c\xcb"
+        "\x65\xeb\x4a\xb8\x73\x24\xa4\x4d\xa4\x17\xf0\x4f\x8f\xe9\x3e\xf4"
+        "\x6c\x81\x1b\xd9\x49\x6f\xf8\x48\x40\x97\x92\xb6\x6a\x72\x5c\x1c"
+        "\x46\x97\xa6\xd8\x0b\x1c\x40\x0c\xca\x27\x1b\x5d\x7e\x48\xe9\xe5"
+        "\x72\xf1\xa2\xc1\x36\xe9\xdb\x9e\x51\x0b\xdf\xfd\xab\xd1\x20\xf9"
+        "\x27\xf7\x09\x60\xe8\xdd\xb9\xfe\x90\x35\xd1\xa0\xb5\x59\x99\x12"
+        "\xc3\x6f\x65\x58\xf4\xba\x30\xcf\x7a\x58\xec\x54\x57\x10\x38\xbc"
+        "\xf3\x7b\x3e\x1a\x51\x15\x9f\x29\x07\x43\x24\x1a\xfe\x74\xdb\x40"
+        "\x81\x1c\xfe\x2f\x7a\x79\xf0\x94\x35\xa0\xc3\x47\x1c\xc4\x5f\x0d"
+        "\x25\x2c\xd6\xd8\x6a\x45\xa2\xa2\x83\xde\xbe\xe8\x5b\x2a\x72\xdf"
+        "\xe9\x14\xb3\x99\x06\x22\xae\x56\x8c\x72\xb0\xa8\x62\x3d\xb2\x85"
+        "\x64\x87\xfe\x52\x85\x4e\x2a\xe6\x79\x5d\x0d\xef\x80\x77\x99\x36"
+        "\xfc\x00\xa6\x65\xb8\x66\x16\xa4\x0c\x0c\xf3\x9a\xa5\x4d\xa2\x51"
+        "\x4d\xda\x44\x5f\x73\x95\xca\x48\x34\x6b\x24\x49\xd2\xd9\x8f\x54"
+        "\x49\x27\x24\x3c\x9b\x36\x90\xfb\x29\x30\x36\xf4\xc7\x33\x81\xef"
+        "\x2f\x2b\xec\x18\x45\xa5\x6b\x3e\xf5\x53\x60\xce\x40\x38\x9c\xda"
+        "\xcb\x10\x47\x2e\xf9\xae\x19\x92\x4c\x5f\x92\xc7\x2b\x26\x16\x4e"
+        "\xeb\x9d\xab\x70\x0e\x48\xf0\x72\xb0\x03\xf9\x73\x8f\xff\xf3\xc4"
+        "\x18\xb1\x23\xf2\x35\x48\x61\x20\xe3\x9a\x85\xa3\xb5\x10\x5c\x9f"
+        "\x74\x45\xba\x36\x3c\x95\x4b\x26\x8f\xda\x4c\xb7\xa9\x35\xf7\x6e"
+        "\x55\x30\x3d\x80\xd2\x78\x5b\xcf\x56\xe9\x80\xe1\x97\x52\x62\x04"
+        "\xc0\x82\x0b\x2c\x37\x0c\xf2\xf1\xf3\x49\x43\x08\x14\xb6\xe6\x33"
+        "\x37\x22\x13\xf1\xa6\xe4\x64\xf7\x27\xd9\x8d\x5b\x79\x2c\x15\x30"
+        "\x27\x80\xbe\x5c\x2b\x5c\xb5\x2d\x72\x14\x56\x81\x68\x17\xd0\x41"
+        "\xa8\x42\x8d\xa2\xb2\x66\x2e\xb7\xeb\x84\x07\x08\x79\x7b\x68\x7a"
+        "\x53\x9b\xc5\xcd\x0a\x33\x09\x4a\x15\x42\x83\x14\x65\x72\x37\x4f",
+        "\x5b\x2c\x65\x07\x45\x87\xeb\xa1\x8e\x7d\x3f\x46\xe2\xf8\xf2\x18"
+        "\x6a\x65\x84\x82\x2b\xf7\x11\xdc\x39\x78\xb3\xf2\xfd\xdb\x0f\xc5",
+        "\x71\x65\x84\x82\x2b\xf7\x11\xdc\x39\x78\xb3\xf2\xfd\xdb\x0f\xc5",
+        NULL,
+        1024, 32 },
+      /* Weak key, r^4 mod 2^130-5 is small */
+      { GCRY_MAC_POLY1305,
+        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "\x53\xa6\xe6\x01\x5c\x9b\xc3\x00\x50\xf4\xf4\x0e\x90\x5c\x3c\x01"
+        "\x02\xfc\xe9\x7d\x82\xa0\xbb\x58\xc9\xb8\xe9\x7e\xec\xa1\x87\x56",
+        "\x09\x51\x86\x6b\x4e\xe4\xb4\xfb\xd5\xb6\x21\x99\x68\x23\x88\xe4",
+        NULL,
+        256, 32 },
+      /* Hash of first half is small modulo 2^130-5 */
+      { GCRY_MAC_POLY1305,
+        "\x75\x88\xef\x9f\x88\x7f\xec\xcf\x91\x70\x9b\x5c\x5e\xa9\xab\x26"
+        "\x5a\xdd\x0b\xa8\x06\xac\xe4\x72\x58\x92\xb2\xfc\x46\x85\xc0\xe3"
+        "\xc5\x90\x0f\xe2\xb7\xa7\x58\xd7\xc2\x27\xdd\x8e\xa9\x7b\x79\x27"
+        "\xa0\x20\x6e\x93\xe1\x22\xf3\xb4\x66\x64\x07\xeb\x2a\xe2\x38\x40"
+        "\xe5\x1b\x04\xae\x5e\x0e\xe6\xc4\x8a\x9e\xbb\x8b\x5f\xdd\x3c\x13"
+        "\x78\x31\x4d\x7b\xe7\x2d\x05\xf9\xc9\x0a\x03\x81\x28\xf0\x80\xa4"
+        "\x88\x3f\xc0\xff\x33\xce\xe9\xc7\xbc\x01\x03\xf5\x29\x95\xee\x65"
+        "\x41\x31\xf9\x5d\x70\x54\xfe\x80\x01\x8c\xd9\xa4\xbb\xfd\x39\x7f"
+        "\x41\xab\xfa\x74\xdd\xa3\x3b\x55\xce\x7f\x2c\x50\xbb\xb8\x29\x29"
+        "\x8e\xd8\x9e\x15\xc8\x92\xd3\x73\x5d\x14\x93\x68\x71\xbe\x57\x22"
+        "\xd6\x70\xb0\xb9\x9a\x43\x5d\xf9\xda\x29\xad\xce\xf0\x4a\xc3\x8a"
+        "\x1f\xb7\x5b\xf6\xcc\xfd\xe9\x90\xb6\x2d\x86\x84\xfa\xb2\x6f\x9d"
+        "\xff\xae\x8f\xdf\x83\xa9\x0c\xee\x25\x26\xd5\x3c\xfe\xc5\xe1\xe1"
+        "\xb1\x84\x2c\xbf\x18\xf9\x4f\x87\x1d\xc2\x3f\xde\xcd\x26\x36\x9c"
+        "\xd3\x94\x72\xd1\x50\x86\xc1\x7b\xed\xb8\x4a\xd8\x44\x7f\x36\x02"
+        "\x2e\x58\x0d\x48\xa2\xdb\x90\x2d\x53\x90\x59\xab\x28\xd1\x02\xf3"
+        "\x97\xa9\xaf\x2b\x36\xe0\xc9\x17\xf9\x2e\x2c\x9f\x4f\x46\xb2\x99"
+        "\xae\x79\x34\x2c\x5e\x4c\xf6\xbb\x71\xd0\x54\x42\x37\x20\x1d\xd2"
+        "\x43\xba\x30\xd6\x23\x12\x4f\x8e\x58\xb3\x95\x8a\xcc\x6b\x4d\x15"
+        "\xfb\x10\x5e\x4c\x74\xd4\x0e\xfc\x90\xa7\xb6\xd3\xd5\x74\x90\x2c"
+        "\xf4\x97\xe2\x44\x41\x80\x23\xf4\xdb\x60\x02\x2e\x5c\xf3\x60\x93"
+        "\x47\xe4\xfd\x91\x7f\xa3\x73\x04\xbe\xee\x37\x80\xc7\xd0\xd2\x98"
+        "\x86\x9c\x08\x99\x3c\xcb\xc8\x1a\x46\xaf\xea\xda\x97\x66\x9e\x90"
+        "\x4f\x17\x11\x8b\xc7\x8a\x3a\xb7\x4d\x91\x47\x54\xea\x19\xad\xf0"
+        "\x0b\x8d\x37\x37\x2d\xba\x3d\x15\x27\x3f\x90\xf3\x75\xf8\x62\x09"
+        "\x11\x4b\x3d\x47\x75\x84\x71\x36\xad\x8a\xac\x30\xea\x52\xc6\xc5"
+        "\x56\xb7\x55\x54\xb8\xef\x5a\xda\x94\x4e\xcf\x7b\x88\x41\xa3\xc5"
+        "\x72\x23\x1a\x3b\x43\x8a\x1e\x04\x34\x52\x44\xef\x71\xbf\xdd\xdb"
+        "\x51\xe4\x02\xb0\xd4\xf5\x66\x4b\xfe\x2d\xe3\x54\x59\x52\x44\x72"
+        "\xb1\x31\x6b\xa2\xb9\xdd\x48\xb1\xff\x91\x3a\x77\xad\x19\xf4\x53"
+        "\xff\xe4\xb3\xd9\xde\xb7\xe5\x99\x87\xfd\xfd\x88\xa4\x5f\x7d\xb5"
+        "\xee\x40\xb1\xfd\x6a\x56\xac\xa8\x96\xcb\xc2\x65\x92\x14\xae\xd9",
+        "\xe3\x2b\x68\x47\xd9\x98\x0a\x0e\x63\xc5\x3d\x0a\xbc\x92\xaf\x5b"
+        "\x99\x21\xdd\x7a\x3c\xe2\x84\x09\xf4\x1a\x7e\xb0\x4a\x9e\xbf\x03",
+        "\x5d\xe1\xa5\x59\x97\xe7\x03\xff\x62\xb6\x1a\xcb\x61\x65\x1a\x25",
+        NULL,
+        512, 32 },
       { GCRY_MAC_POLY1305, "?", "????????????????????????????????",
         "\xc3\x88\xce\x8a\x52\xd6\xe7\x21\x86\xfa\xaa\x5d\x2d\x16\xf9\xa3" },
       /* from http://cr.yp.to/mac/poly1305-20050329.pdf */
@@ -17384,6 +17987,9 @@ check_mac (void)
       check_one_mac (algos[i].algo, algos[i].data, dlen, algos[i].key, klen,
 		     algos[i].iv, algos[i].iv ? strlen(algos[i].iv) : 0,
 		     algos[i].expect, 1);
+      check_one_mac (algos[i].algo, algos[i].data, dlen, algos[i].key, klen,
+		     algos[i].iv, algos[i].iv ? strlen(algos[i].iv) : 0,
+		     algos[i].expect, 2);
     }
 
 #if USE_GOST28147

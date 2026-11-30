@@ -227,58 +227,9 @@ extern void _gcry_aes_vp_aarch64_xts_crypt (void *context, unsigned char *tweak,
 
 #ifdef USE_VP_RISCV
 /* RISC-V vector permutation implementation of AES */
-extern int _gcry_aes_vp_riscv_setup_acceleration(RIJNDAEL_context *ctx);
-
-extern void _gcry_aes_vp_riscv_do_setkey(RIJNDAEL_context *ctx,
-					 const byte *key);
-extern void _gcry_aes_vp_riscv_prepare_decryption(RIJNDAEL_context *ctx);
-
-extern unsigned int _gcry_aes_vp_riscv_encrypt (const RIJNDAEL_context *ctx,
-						unsigned char *dst,
-						const unsigned char *src);
-extern unsigned int _gcry_aes_vp_riscv_decrypt (const RIJNDAEL_context *ctx,
-						unsigned char *dst,
-						const unsigned char *src);
-extern void _gcry_aes_vp_riscv_cfb_enc (void *context, unsigned char *iv,
-					void *outbuf_arg,
-					const void *inbuf_arg,
-					size_t nblocks);
-extern void _gcry_aes_vp_riscv_cbc_enc (void *context, unsigned char *iv,
-					void *outbuf_arg,
-					const void *inbuf_arg,
-					size_t nblocks,
-					int cbc_mac);
-extern void _gcry_aes_vp_riscv_ctr_enc (void *context, unsigned char *ctr,
-					void *outbuf_arg,
-					const void *inbuf_arg,
-					size_t nblocks);
-extern void _gcry_aes_vp_riscv_ctr32le_enc (void *context, unsigned char *ctr,
-					    void *outbuf_arg,
-					    const void *inbuf_arg,
-					    size_t nblocks);
-extern void _gcry_aes_vp_riscv_cfb_dec (void *context, unsigned char *iv,
-					void *outbuf_arg,
-					const void *inbuf_arg,
-					size_t nblocks);
-extern void _gcry_aes_vp_riscv_cbc_dec (void *context, unsigned char *iv,
-					void *outbuf_arg,
-					const void *inbuf_arg,
-					size_t nblocks);
-extern size_t _gcry_aes_vp_riscv_ocb_crypt (gcry_cipher_hd_t c,
-					    void *outbuf_arg,
-					    const void *inbuf_arg,
-					    size_t nblocks,
-					    int encrypt);
-extern size_t _gcry_aes_vp_riscv_ocb_auth (gcry_cipher_hd_t c,
-					   const void *abuf_arg,
-					   size_t nblocks);
-extern void _gcry_aes_vp_riscv_ecb_crypt (void *context, void *outbuf_arg,
-					  const void *inbuf_arg,
-					  size_t nblocks, int encrypt);
-extern void _gcry_aes_vp_riscv_xts_crypt (void *context, unsigned char *tweak,
-					  void *outbuf_arg,
-					  const void *inbuf_arg,
-					  size_t nblocks, int encrypt);
+extern int _gcry_aes_vp_riscv_setup_acceleration(RIJNDAEL_context *ctx,
+						 rijndael_setkeyfn_t *hw_setkey,
+						 cipher_bulk_ops_t *bulk_ops);
 #endif
 
 #ifdef USE_RISCV_V_CRYPTO
@@ -336,6 +287,10 @@ extern void
 _gcry_aes_riscv_zvkned_xts_crypt (void *context, unsigned char *tweak,
 				  void *outbuf_arg, const void *inbuf_arg,
 				  size_t nblocks, int encrypt);
+extern void
+_gcry_aes_riscv_zvkned_zvbc_xts_crypt (void *context, unsigned char *tweak,
+				       void *outbuf_arg, const void *inbuf_arg,
+				       size_t nblocks, int encrypt);
 #endif
 
 #ifdef USE_PADLOCK
@@ -843,6 +798,7 @@ do_setkey (RIJNDAEL_context *ctx, const byte *key, const unsigned keylen,
     else if ((hwfeatures & HWF_RISCV_IMAFDC)
 	     && (hwfeatures & HWF_RISCV_B)      /* Mandatory in RVA23U64 */
 	     && (hwfeatures & HWF_RISCV_V)      /* Mandatory in RVA23U64 */
+	     && (hwfeatures & HWF_RISCV_ZVKB)   /* Mandatory in RVA23U64 (Zvbb) */
 	     && (hwfeatures & HWF_RISCV_ZVKNED) /* Optional in RVA23U64 */
 	     && _gcry_aes_riscv_zvkned_setup_acceleration(ctx))
     {
@@ -864,32 +820,18 @@ do_setkey (RIJNDAEL_context *ctx, const byte *key, const unsigned keylen,
       bulk_ops->ocb_auth = _gcry_aes_riscv_zvkned_ocb_auth;
       bulk_ops->ecb_crypt = _gcry_aes_riscv_zvkned_ecb_crypt;
       bulk_ops->xts_crypt = _gcry_aes_riscv_zvkned_xts_crypt;
+      if (hwfeatures & HWF_RISCV_ZVBC)
+	bulk_ops->xts_crypt = _gcry_aes_riscv_zvkned_zvbc_xts_crypt;
     }
 #endif
 #ifdef USE_VP_RISCV
   else if ((hwfeatures & HWF_RISCV_IMAFDC)
 	   && (hwfeatures & HWF_RISCV_B) /* Mandatory in RVA22U64 */
 	   && (hwfeatures & HWF_RISCV_V) /* Optional in RVA22U64 */
-	   && _gcry_aes_vp_riscv_setup_acceleration(ctx))
+	   && _gcry_aes_vp_riscv_setup_acceleration(ctx, &hw_setkey, bulk_ops))
     {
-      hw_setkey = _gcry_aes_vp_riscv_do_setkey;
-      ctx->encrypt_fn = _gcry_aes_vp_riscv_encrypt;
-      ctx->decrypt_fn = _gcry_aes_vp_riscv_decrypt;
       ctx->prefetch_enc_fn = NULL;
       ctx->prefetch_dec_fn = NULL;
-      ctx->prepare_decryption = _gcry_aes_vp_riscv_prepare_decryption;
-
-      /* Setup vector permute RISC-V bulk encryption routines.  */
-      bulk_ops->cfb_enc = _gcry_aes_vp_riscv_cfb_enc;
-      bulk_ops->cfb_dec = _gcry_aes_vp_riscv_cfb_dec;
-      bulk_ops->cbc_enc = _gcry_aes_vp_riscv_cbc_enc;
-      bulk_ops->cbc_dec = _gcry_aes_vp_riscv_cbc_dec;
-      bulk_ops->ctr16be_enc = _gcry_aes_vp_riscv_ctr_enc;
-      bulk_ops->ctr32le_enc = _gcry_aes_vp_riscv_ctr32le_enc;
-      bulk_ops->ocb_crypt = _gcry_aes_vp_riscv_ocb_crypt;
-      bulk_ops->ocb_auth = _gcry_aes_vp_riscv_ocb_auth;
-      bulk_ops->ecb_crypt = _gcry_aes_vp_riscv_ecb_crypt;
-      bulk_ops->xts_crypt = _gcry_aes_vp_riscv_xts_crypt;
     }
 #endif
 #ifdef USE_PPC_CRYPTO_WITH_PPC9LE
@@ -2215,8 +2157,12 @@ static const gcry_cipher_oid_spec_t rijndael_oids[] =
     { "2.16.840.1.101.3.4.1.2", GCRY_CIPHER_MODE_CBC },
     { "2.16.840.1.101.3.4.1.3", GCRY_CIPHER_MODE_OFB },
     { "2.16.840.1.101.3.4.1.4", GCRY_CIPHER_MODE_CFB },
+    { "2.16.840.1.101.3.4.1.5", GCRY_CIPHER_MODE_AESWRAP },
     { "2.16.840.1.101.3.4.1.6", GCRY_CIPHER_MODE_GCM },
     { "2.16.840.1.101.3.4.1.7", GCRY_CIPHER_MODE_CCM },
+    /* The next value would reqire the use of the GCRY_CIPHER_EXTENDED
+     * flag.  To keep the bijective mapping we do not add it.
+     * { "2.16.840.1.101.3.4.1.8", GCRY_CIPHER_MODE_AESWRAP }, */
     { NULL }
   };
 
@@ -2244,8 +2190,11 @@ static const gcry_cipher_oid_spec_t rijndael192_oids[] =
     { "2.16.840.1.101.3.4.1.22", GCRY_CIPHER_MODE_CBC },
     { "2.16.840.1.101.3.4.1.23", GCRY_CIPHER_MODE_OFB },
     { "2.16.840.1.101.3.4.1.24", GCRY_CIPHER_MODE_CFB },
+    { "2.16.840.1.101.3.4.1.25", GCRY_CIPHER_MODE_AESWRAP },
     { "2.16.840.1.101.3.4.1.26", GCRY_CIPHER_MODE_GCM },
     { "2.16.840.1.101.3.4.1.27", GCRY_CIPHER_MODE_CCM },
+    /* See comment at rijndael_oids.
+     * { "2.16.840.1.101.3.4.1.28", GCRY_CIPHER_MODE_AESWRAP }, */
     { NULL }
   };
 
@@ -2273,8 +2222,11 @@ static const gcry_cipher_oid_spec_t rijndael256_oids[] =
     { "2.16.840.1.101.3.4.1.42", GCRY_CIPHER_MODE_CBC },
     { "2.16.840.1.101.3.4.1.43", GCRY_CIPHER_MODE_OFB },
     { "2.16.840.1.101.3.4.1.44", GCRY_CIPHER_MODE_CFB },
+    { "2.16.840.1.101.3.4.1.45", GCRY_CIPHER_MODE_AESWRAP },
     { "2.16.840.1.101.3.4.1.46", GCRY_CIPHER_MODE_GCM },
     { "2.16.840.1.101.3.4.1.47", GCRY_CIPHER_MODE_CCM },
+    /* See comment at rijndael_oids.
+     * { "2.16.840.1.101.3.4.1.48", GCRY_CIPHER_MODE_AESWRAPPAD }, */
     { NULL }
   };
 

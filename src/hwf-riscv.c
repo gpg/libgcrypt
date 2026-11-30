@@ -191,11 +191,15 @@ detect_riscv_at_hwcap(void)
 #define HWF_RISCV_HWPROBE_EXT_ZBB           (1U << 4)
 #define HWF_RISCV_HWPROBE_EXT_ZBS           (1U << 5)
 #define HWF_RISCV_HWPROBE_EXT_ZBC           (1U << 7)
+#define HWF_RISCV_HWPROBE_EXT_ZVBB          (1U << 17)
+#define HWF_RISCV_HWPROBE_EXT_ZVBC          (1U << 18)
 #define HWF_RISCV_HWPROBE_EXT_ZVKB          (1U << 19)
 #define HWF_RISCV_HWPROBE_EXT_ZVKG          (1U << 20)
 #define HWF_RISCV_HWPROBE_EXT_ZVKNED        (1U << 21)
 #define HWF_RISCV_HWPROBE_EXT_ZVKNHA        (1U << 22)
 #define HWF_RISCV_HWPROBE_EXT_ZVKNHB        (1U << 23)
+#define HWF_RISCV_HWPROBE_EXT_ZVKSED        (1U << 24)
+#define HWF_RISCV_HWPROBE_EXT_ZVKSH         (1U << 25)
 #define HWF_RISCV_HWPROBE_EXT_ZICOND        (U64_C(1) << 35)
 
 #define HWF_RISCV_HWPROBE_IMA_FDC (HWF_RISCV_HWPROBE_IMA_FD \
@@ -220,11 +224,15 @@ static const struct hwprobe_feature_map_s hwprobe_features[] =
     { HWF_RISCV_HWPROBE_EXT_ZBA
       | HWF_RISCV_HWPROBE_EXT_ZBB
       | HWF_RISCV_HWPROBE_EXT_ZBS,   HWF_RISCV_B },
+    { HWF_RISCV_HWPROBE_EXT_ZVBC,    HWF_RISCV_ZVBC },
     { HWF_RISCV_HWPROBE_EXT_ZVKB,    HWF_RISCV_ZVKB },
+    { HWF_RISCV_HWPROBE_EXT_ZVBB,    HWF_RISCV_ZVKB }, /* Zvkb is subset of Zvbb */
     { HWF_RISCV_HWPROBE_EXT_ZVKG,    HWF_RISCV_ZVKG },
     { HWF_RISCV_HWPROBE_EXT_ZVKNED,  HWF_RISCV_ZVKNED },
     { HWF_RISCV_HWPROBE_EXT_ZVKNHA,  HWF_RISCV_ZVKNHA },
     { HWF_RISCV_HWPROBE_EXT_ZVKNHB,  HWF_RISCV_ZVKNHB },
+    { HWF_RISCV_HWPROBE_EXT_ZVKSED,  HWF_RISCV_ZVKSED },
+    { HWF_RISCV_HWPROBE_EXT_ZVKSH,   HWF_RISCV_ZVKSH },
   };
 
 static int
