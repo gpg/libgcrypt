@@ -427,12 +427,13 @@ _gcry_sexp_prepend( const gcry_sexp_t a, const gcry_sexp_t n )
 
 
 
-/****************
+/*
  * Locate token in a list. The token must be the car of a sublist.
- * Returns: A new list with this sublist or NULL if not found.
+ * Returns: A new list with this sublist or NULL if not found or for a
+ * corrupted list.
  */
 gcry_sexp_t
-_gcry_sexp_find_token( const gcry_sexp_t list, const char *tok, size_t toklen )
+_gcry_sexp_find_token (const gcry_sexp_t list, const char *tok, size_t toklen)
 {
   const byte *p;
   DATALEN n;
@@ -478,7 +479,7 @@ _gcry_sexp_find_token( const gcry_sexp_t list, const char *tok, size_t toklen )
 		    }
                   else if ( *p == ST_STOP )
                     {
-                      BUG ();
+                      return NULL; /* Corrupted list.  */
 		    }
 		}
               n = p - head;
@@ -670,7 +671,7 @@ _gcry_sexp_nth (const gcry_sexp_t list, int number)
           }
         else if (*p == ST_STOP)
           {
-            BUG ();
+            return NULL; /* Corrupted list.  */
           }
       } while (level);
       n = p + 1 - head;
