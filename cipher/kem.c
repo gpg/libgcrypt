@@ -27,6 +27,7 @@
 
 #include "g10lib.h"
 #include "cipher.h"
+#include "pubkey-internal.h"
 #include "sntrup761.h"
 #include "mceliece6688128f.h"
 #if USE_KYBER
@@ -423,12 +424,14 @@ kem_generate (const gcry_sexp_t genparms, gcry_sexp_t *r_skey)
   void *seckey = NULL;
   size_t pubkey_len, seckey_len;
   gcry_sexp_t deriveparms = NULL;
+  gcry_sexp_t s_flags = NULL;
+  int flags = 0;
   struct {
     gcry_sexp_t sexp;
     const void *seed;
     size_t seedlen;
   } seedparm = { NULL, NULL, 0 };
-  struct kem_genkey_extra_data_s extra = { { 0 }, NULL, 0 };
+  struct kem_genkey_extra_data_s extra = { { 0, 0 }, NULL, 0 };
 
   algo = sexp_nth_data (genparms, 0, &algolen);
   if (!algo || !algolen)
@@ -444,6 +447,14 @@ kem_generate (const gcry_sexp_t genparms, gcry_sexp_t *r_skey)
   extra.seedlen = kem_infos[i].seed_len;
   /* (from here on we can jump to leave for cleanup)  */
 
+  /* Parse an optional flags list.  */
+  s_flags = sexp_find_token (genparms, "flags", 0);
+  if (s_flags && (ec = _gcry_pk_util_parse_flaglist (s_flags, &flags, NULL)))
+    goto leave;
+  if ((flags & PUBKEY_FLAG_TRANSIENT_KEY))
+    extra.request.transient = 1;
+
+  /* Look for derive parameters.  */
   deriveparms = sexp_find_token (genparms, "derive-parms", 0);
   if (deriveparms)
     {
@@ -526,6 +537,7 @@ kem_generate (const gcry_sexp_t genparms, gcry_sexp_t *r_skey)
     }
   sexp_release (seedparm.sexp);
   sexp_release (deriveparms);
+  sexp_release (s_flags);
   xfree (pubkey);
   return ec;
 }
