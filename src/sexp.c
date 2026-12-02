@@ -82,7 +82,7 @@ typedef unsigned short DATALEN;
 
 struct gcry_sexp
 {
-  DATALEN len;
+  unsigned int len;
   byte d[1];  /* In future, we may use flexible array member.  */
 };
 
