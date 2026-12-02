@@ -60,6 +60,8 @@
  * - "poly_getnoise_eta1" is now two variants _2 and _3_4.
  *
  * - "poly_getnoise_eta2" directly uses "cbd2" function.
+ *
+ * - Change poly_frombytes to raise an error.
  */
 
 /*************** kyber/ref/cbd.c */
@@ -500,14 +502,25 @@ void poly_tobytes(uint8_t r[KYBER_POLYBYTES], const poly *a)
 * Arguments:   - poly *r: pointer to output polynomial
 *              - const uint8_t *a: pointer to input byte array
 *                                  (of KYBER_POLYBYTES bytes)
+*
+* Returns 0 (success)
 **************************************************/
-void poly_frombytes(poly *r, const uint8_t a[KYBER_POLYBYTES])
+int poly_frombytes(poly *r, const uint8_t a[KYBER_POLYBYTES])
 {
   unsigned int i;
   for(i=0;i<KYBER_N/2;i++) {
-    r->coeffs[2*i]   = ((a[3*i+0] >> 0) | ((uint16_t)a[3*i+1] << 8)) & 0xFFF;
-    r->coeffs[2*i+1] = ((a[3*i+1] >> 4) | ((uint16_t)a[3*i+2] << 4)) & 0xFFF;
+    int16_t v;
+    v = ((a[3*i+0] >> 0) | ((uint16_t)a[3*i+1] << 8)) & 0xFFF;
+    r->coeffs[2*i]   = v;
+    if (!((v - KYBER_Q) >> 15))
+      return -1;
+
+    v = ((a[3*i+1] >> 4) | ((uint16_t)a[3*i+2] << 4)) & 0xFFF;
+    r->coeffs[2*i+1] = v;
+    if (!((v - KYBER_Q) >> 15))
+      return -1;
   }
+  return 0;
 }
 
 /*************************************************
