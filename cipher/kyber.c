@@ -152,11 +152,12 @@ kyber_keypair (int algo, uint8_t *pk, uint8_t *sk, const uint8_t *coins)
     wipememory (rnd, sizeof (rnd));
 }
 
-void
+int
 kyber_encap (int algo, uint8_t *ct, uint8_t *ss, const uint8_t *pk,
              const uint8_t *coins)
 {
   uint8_t rnd[GCRY_KEM_MLKEM_RANDOM_LEN];
+  int r = 0;
 
   if (!coins)
     {
@@ -168,35 +169,36 @@ kyber_encap (int algo, uint8_t *ct, uint8_t *ss, const uint8_t *pk,
   switch (algo)
     {
     case GCRY_KEM_MLKEM512:
-      crypto_kem_enc_derand_2 (ct, ss, pk, coins);
+      r = crypto_kem_enc_derand_2 (ct, ss, pk, coins);
       break;
     case GCRY_KEM_MLKEM768:
     default:
-      crypto_kem_enc_derand_3 (ct, ss, pk, coins);
+      r = crypto_kem_enc_derand_3 (ct, ss, pk, coins);
       break;
     case GCRY_KEM_MLKEM1024:
-      crypto_kem_enc_derand_4 (ct, ss, pk, coins);
+      r = crypto_kem_enc_derand_4 (ct, ss, pk, coins);
       break;
     }
 
   if (coins == rnd)
     wipememory (rnd, sizeof (rnd));
+  return r;
 }
 
-void
+int
 kyber_decap (int algo, uint8_t *ss, const uint8_t *ct, const uint8_t *sk)
 {
   switch (algo)
     {
     case GCRY_KEM_MLKEM512:
-      crypto_kem_dec_2 (ss, ct, sk);
+      return crypto_kem_dec_2 (ss, ct, sk);
       break;
     case GCRY_KEM_MLKEM768:
     default:
-      crypto_kem_dec_3 (ss, ct, sk);
+      return crypto_kem_dec_3 (ss, ct, sk);
       break;
     case GCRY_KEM_MLKEM1024:
-      crypto_kem_dec_4 (ss, ct, sk);
+      return crypto_kem_dec_4 (ss, ct, sk);
       break;
     }
 }
@@ -349,7 +351,7 @@ static void poly_compress_160(uint8_t r[KYBER_POLYCOMPRESSEDBYTES_4], const poly
 static void poly_decompress_160(poly *r, const uint8_t a[KYBER_POLYCOMPRESSEDBYTES_4]);
 #endif
 static void poly_tobytes(uint8_t r[KYBER_POLYBYTES], const poly *a);
-static void poly_frombytes(poly *r, const uint8_t a[KYBER_POLYBYTES]);
+static int poly_frombytes(poly *r, const uint8_t a[KYBER_POLYBYTES]);
 
 static void poly_frommsg(poly *r, const uint8_t msg[KYBER_INDCPA_MSGBYTES]);
 static void poly_tomsg(uint8_t msg[KYBER_INDCPA_MSGBYTES], const poly *r);

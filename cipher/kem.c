@@ -200,7 +200,8 @@ _gcry_kem_encap (int algo,
         return GPG_ERR_INV_ARG;
       if (optional && optional_len != GCRY_KEM_MLKEM_RANDOM_LEN)
 	return GPG_ERR_INV_ARG;
-      kyber_encap (algo, ciphertext, shared, pubkey, optional);
+      if (kyber_encap (algo, ciphertext, shared, pubkey, optional) < 0)
+	return GPG_ERR_INV_ARG;
       _gcry_burn_stack (KYBER_ENCAP_STACK_BURN (algo));
       return 0;
 
@@ -211,7 +212,8 @@ _gcry_kem_encap (int algo,
         return GPG_ERR_INV_ARG;
       if (optional && optional_len != GCRY_KEM_MLKEM_RANDOM_LEN)
 	return GPG_ERR_INV_ARG;
-      kyber_encap (algo, ciphertext, shared, pubkey, optional);
+      if (kyber_encap (algo, ciphertext, shared, pubkey, optional) < 0)
+	return GPG_ERR_INV_ARG;
       _gcry_burn_stack (KYBER_ENCAP_STACK_BURN (algo));
       return 0;
 
@@ -222,7 +224,8 @@ _gcry_kem_encap (int algo,
         return GPG_ERR_INV_ARG;
       if (optional && optional_len != GCRY_KEM_MLKEM_RANDOM_LEN)
 	return GPG_ERR_INV_ARG;
-      kyber_encap (algo, ciphertext, shared, pubkey, optional);
+      if (kyber_encap (algo, ciphertext, shared, pubkey, optional) < 0)
+	return GPG_ERR_INV_ARG;
       _gcry_burn_stack (KYBER_ENCAP_STACK_BURN (algo));
       return 0;
 #endif
@@ -305,7 +308,8 @@ _gcry_kem_decap (int algo,
         return GPG_ERR_INV_ARG;
       if (optional != NULL || optional_len != 0)
         return GPG_ERR_INV_ARG;
-      kyber_decap (algo, shared, ciphertext, seckey);
+      if (kyber_decap (algo, shared, ciphertext, seckey) < 0)
+        return GPG_ERR_INV_ARG;
       _gcry_burn_stack (KYBER_DECAP_STACK_BURN (algo));
       return 0;
 
@@ -316,7 +320,8 @@ _gcry_kem_decap (int algo,
         return GPG_ERR_INV_ARG;
       if (optional != NULL || optional_len != 0)
         return GPG_ERR_INV_ARG;
-      kyber_decap (algo, shared, ciphertext, seckey);
+      if (kyber_decap (algo, shared, ciphertext, seckey) < 0)
+        return GPG_ERR_INV_ARG;
       _gcry_burn_stack (KYBER_DECAP_STACK_BURN (algo));
       return 0;
 
@@ -327,7 +332,8 @@ _gcry_kem_decap (int algo,
         return GPG_ERR_INV_ARG;
       if (optional != NULL || optional_len != 0)
         return GPG_ERR_INV_ARG;
-      kyber_decap (algo, shared, ciphertext, seckey);
+      if (kyber_decap (algo, shared, ciphertext, seckey) < 0)
+        return GPG_ERR_INV_ARG;
       _gcry_burn_stack (KYBER_DECAP_STACK_BURN (algo));
       return 0;
 #endif
