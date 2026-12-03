@@ -130,7 +130,7 @@ kyber_keypair (int algo, uint8_t *pk, uint8_t *sk, const uint8_t *coins,
 
   if (!coins)
     {
-      if (extra->request.transient)/* Not so long term key material. */
+      if (extra && extra->request.transient)/* Not so long term key material. */
         _gcry_randomize (rnd, sizeof (rnd), GCRY_STRONG_RANDOM);
       else /* Long term key material. */
         _gcry_randomize (rnd, sizeof (rnd), GCRY_VERY_STRONG_RANDOM);
