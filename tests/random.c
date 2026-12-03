@@ -35,6 +35,7 @@
 
 #define PGM "random"
 #define NEED_EXTRA_TEST_SUPPORT 1
+#define NEED_XSTRCONCAT 1
 #include "t-common.h"
 
 static int with_progress;
@@ -538,7 +539,11 @@ run_all_rng_tests (const char *program)
               options[idx][1] ? options[idx][1] : "");
 
       i = 0;
-      argv[i++] = xstrdup (program);
+#ifdef HAVE_W32_SYSTEM
+      argv[i++] = xstrconcat (strchr (program, '\\')? "":".\\", program, NULL);
+#else
+      argv[i++] = xstrconcat (strchr (program, '/')? "":"./", program, NULL);
+#endif
       argv[i++] = xstrdup ("--in-recursion");
       argv[i++] = xstrdup ("--verbose");
       argv[i++] = xstrdup ("--debug");
@@ -591,18 +596,21 @@ run_all_rng_tests (const char *program)
       if (len > maxlen)
         maxlen = len;
     }
-  maxlen += strlen (program);
+  maxlen += 2+strlen (program);
   maxlen += strlen (" --in-recursion --verbose --debug --progress");
   maxlen++;
-  cmdline = malloc (maxlen + 1);
-  if (!cmdline)
-    die ("out of core\n");
+  cmdline = xmalloc (maxlen + 1);
 
   for (idx=0; options[idx]; idx++)
     {
       if (verbose)
         info ("now running with options '%s'\n", options[idx]);
-      strcpy (cmdline, program);
+#ifdef HAVE_W32_SYSTEM
+      strcpy (cmdline, strchr (program, '\\')? "":".\\");
+#else
+      strcpy (cmdline, strchr (program, '/')? "":"./");
+#endif
+      strcat (cmdline, program);
       strcat (cmdline, " --in-recursion");
       if (verbose)
         strcat (cmdline, " --verbose");
@@ -821,6 +829,9 @@ main (int argc, char **argv)
 
   if (debug)
     xgcry_control ((GCRYCTL_DUMP_RANDOM_STATS));
+
+  /* Dummy to avoid warning if xstrconcat was not used in this build.  */
+  xfree (xstrconcat (NULL));
 
   return 0;
 }
