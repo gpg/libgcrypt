@@ -200,9 +200,12 @@ _gcry_sexp_dump (const gcry_sexp_t a)
           log_printf ("%*s[close]\n", 2*indent, "");
           break;
         case ST_DATA: {
-          DATALEN n;
-          memcpy ( &n, p, sizeof n );
-          p += sizeof n;
+          DATALEN dlen;
+          size_t n;
+
+          memcpy (&dlen, p, sizeof dlen);
+          n = dlen;
+          p += sizeof dlen;
           log_printf ("%*s[data=\"", 2*indent, "" );
           dump_string (p, n, '\"' );
           log_printf ("\"]\n");
@@ -337,9 +340,11 @@ _gcry_sexp_release( gcry_sexp_t sexp )
                   break;
                 case ST_DATA:
                   {
-                    DATALEN n;
-                    memcpy ( &n, p, sizeof n );
-                    p += sizeof n;
+                    DATALEN dlen;
+                    size_t n;
+                    memcpy (&dlen, p, sizeof dlen);
+                    n = dlen;
+                    p += sizeof dlen;
                     p += n;
                   }
                   break;
@@ -438,7 +443,8 @@ gcry_sexp_t
 _gcry_sexp_find_token (const gcry_sexp_t list, const char *tok, size_t toklen)
 {
   const byte *p;
-  DATALEN n;
+  DATALEN dlen;
+  size_t n;
 
   if ( !list )
     return NULL;
@@ -454,9 +460,10 @@ _gcry_sexp_find_token (const gcry_sexp_t list, const char *tok, size_t toklen)
           const byte *head = p;
 
           p += 2;
-          memcpy ( &n, p, sizeof n );
-          p += sizeof n;
-          if ( n == toklen && !memcmp( p, tok, toklen ) )
+          memcpy (&dlen, p, sizeof dlen);
+          n = dlen;
+          p += sizeof dlen;
+          if (n == toklen && !memcmp (p, tok, toklen))
             { /* found it */
               gcry_sexp_t newlist;
               byte *d;
@@ -471,9 +478,10 @@ _gcry_sexp_find_token (const gcry_sexp_t list, const char *tok, size_t toklen)
 		    }
                   if ( *p == ST_DATA )
                     {
-			memcpy ( &n, ++p, sizeof n );
-			p += sizeof n + n;
-			p--; /* Compensate for later increment. */
+                      memcpy (&dlen, ++p, sizeof dlen);
+                      n = dlen;
+                      p += sizeof dlen + n;
+                      p--; /* Compensate for later increment. */
 		    }
                   else if ( *p == ST_OPEN )
                     {
@@ -502,7 +510,9 @@ _gcry_sexp_find_token (const gcry_sexp_t list, const char *tok, size_t toklen)
 	}
       else if ( *p == ST_DATA )
         {
-          memcpy ( &n, ++p, sizeof n ); p += sizeof n;
+          memcpy (&dlen, ++p, sizeof dlen);
+          n = dlen;
+          p += sizeof dlen;
           p += n;
 	}
       else
@@ -518,7 +528,8 @@ int
 _gcry_sexp_length (const gcry_sexp_t list)
 {
   const byte *p;
-  DATALEN n;
+  DATALEN dlen;
+  size_t n;
   int type;
   int length = 0;
   int level = 0;
@@ -533,8 +544,9 @@ _gcry_sexp_length (const gcry_sexp_t list)
       p++;
       if (type == ST_DATA)
         {
-          memcpy (&n, p, sizeof n);
-          p += sizeof n + n;
+          memcpy (&dlen, p, sizeof dlen);
+          n = dlen;
+          p += sizeof dlen + n;
           if (level == 1)
             length++;
 	}
@@ -560,7 +572,8 @@ static size_t
 get_internal_buffer (const gcry_sexp_t list, size_t *r_off)
 {
   const unsigned char *p;
-  DATALEN n;
+  DATALEN dlen;
+  size_t n;
   int type;
   int level = 0;
 
@@ -574,8 +587,9 @@ get_internal_buffer (const gcry_sexp_t list, size_t *r_off)
           p++;
           if (type == ST_DATA)
             {
-              memcpy (&n, p, sizeof n);
-              p += sizeof n + n;
+              memcpy (&dlen, p, sizeof dlen);
+              n = dlen;
+              p += sizeof dlen + n;
             }
           else if (type == ST_OPEN)
             {
@@ -602,7 +616,8 @@ gcry_sexp_t
 _gcry_sexp_nth (const gcry_sexp_t list, int number)
 {
   const byte *p;
-  DATALEN n;
+  DATALEN dlen;
+  size_t n;
   gcry_sexp_t newlist;
   byte *d;
   int level = 0;
@@ -619,8 +634,9 @@ _gcry_sexp_nth (const gcry_sexp_t list, int number)
 
       if (*p == ST_DATA)
         {
-          memcpy (&n, ++p, sizeof n);
-          p += sizeof n + n;
+          memcpy (&dlen, ++p, sizeof dlen);
+          n = dlen;
+          p += sizeof dlen + n;
           p--;
           if (!level)
             number--;
@@ -640,15 +656,16 @@ _gcry_sexp_nth (const gcry_sexp_t list, int number)
 
   if (*p == ST_DATA)
     {
-      memcpy (&n, p+1, sizeof n);
-      newlist = xtrymalloc (HSIZE_SEXP + 1 + 1 + 1 + sizeof n + n);
+      memcpy (&dlen, p+1, sizeof dlen);
+      n = dlen;
+      newlist = xtrymalloc (HSIZE_SEXP + 1 + 1 + 1 + sizeof dlen + n);
       if (!newlist)
         return NULL;
-      newlist->len = 1 + 1 + 1 + sizeof n + n;
+      newlist->len = 1 + 1 + 1 + sizeof dlen + n;
       d = newlist->d;
       *d++ = ST_OPEN;
-      memcpy (d, p, 1 + sizeof n + n);
-      d += 1 + sizeof n + n;
+      memcpy (d, p, 1 + sizeof dlen + n);
+      d += 1 + sizeof dlen + n;
       *d++ = ST_CLOSE;
     }
   else if (*p == ST_OPEN)
@@ -664,8 +681,9 @@ _gcry_sexp_nth (const gcry_sexp_t list, int number)
           }
         if (*p == ST_DATA)
           {
-            memcpy (&n, ++p, sizeof n);
-            p += sizeof n + n;
+            memcpy (&dlen, ++p, sizeof dlen);
+            n = dlen;
+            p += sizeof dlen + n;
             p--;
           }
         else if (*p == ST_OPEN)
@@ -707,7 +725,8 @@ static const char *
 do_sexp_nth_data (const gcry_sexp_t list, int number, size_t *datalen)
 {
   const byte *p;
-  DATALEN n;
+  DATALEN dlen;
+  size_t n;
   int level = 0;
 
   *datalen = 0;
@@ -727,8 +746,9 @@ do_sexp_nth_data (const gcry_sexp_t list, int number, size_t *datalen)
         return NULL;
       if (*p == ST_DATA)
         {
-          memcpy ( &n, ++p, sizeof n );
-          p += sizeof n + n;
+          memcpy (&dlen, ++p, sizeof dlen);
+          n = dlen;
+          p += sizeof dlen + n;
           p--;
           if ( !level )
             number--;
@@ -749,9 +769,10 @@ do_sexp_nth_data (const gcry_sexp_t list, int number, size_t *datalen)
   /* If this is data, return it.  */
   if (*p == ST_DATA)
     {
-      memcpy ( &n, ++p, sizeof n );
+      memcpy (&dlen, ++p, sizeof dlen);
+      n = dlen;
       *datalen = n;
-      return (const char*)p + sizeof n;
+      return (const char*)p + sizeof dlen;
     }
 
   return NULL;
@@ -862,7 +883,8 @@ _gcry_sexp_cdr(const gcry_sexp_t list)
 {
   const byte *p;
   const byte *head;
-  DATALEN n;
+  DATALEN dlen;
+  size_t n;
   gcry_sexp_t newlist;
   byte *d;
   int level = 0;
@@ -879,8 +901,9 @@ _gcry_sexp_cdr(const gcry_sexp_t list)
         return NULL;
       if (*p == ST_DATA)
         {
-          memcpy ( &n, ++p, sizeof n );
-          p += sizeof n + n;
+          memcpy (&dlen, ++p, sizeof dlen);
+          n = dlen;
+          p += sizeof dlen + n;
           p--;
           if ( !level )
             skip--;
@@ -905,8 +928,9 @@ _gcry_sexp_cdr(const gcry_sexp_t list)
       return NULL;
     if (*p == ST_DATA)
       {
-        memcpy ( &n, ++p, sizeof n );
-        p += sizeof n + n;
+        memcpy (&dlen, ++p, sizeof dlen);
+        n = dlen;
+        p += sizeof dlen + n;
         p--;
       }
     else if (*p == ST_OPEN)
@@ -2020,7 +2044,8 @@ _gcry_sexp_sprint (const gcry_sexp_t list, int mode,
 {
   const unsigned char *s;
   char *d;
-  DATALEN n;
+  DATALEN dlen;
+  size_t n;
   char numbuf[20];
   size_t len = 0;
   int i, indent = 0;
@@ -2102,7 +2127,9 @@ _gcry_sexp_sprint (const gcry_sexp_t list, int mode,
           break;
         case ST_DATA:
           s++;
-          memcpy ( &n, s, sizeof n ); s += sizeof n;
+          memcpy (&dlen, s, sizeof dlen);
+          n = dlen;
+          s += sizeof dlen;
           if (mode == GCRYSEXP_FMT_ADVANCED)
             {
               int type;
