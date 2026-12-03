@@ -58,10 +58,10 @@ static struct {
    { "t-mpi-bit"   },
    { "t-mpi-point" },
    { "curves"      },
-   { "t-lock"       , NULL, NULL, NO_VALGRIND },
+   { "t-lock"       , NULL, NULL, NO_VALGRIND },  /* May not work.  */
    { "prime"       },
-   { "basic"       },
-   { "basic-disable-all-hwf", "basic", "--disable-hwf all" },
+   { "basic"        , NULL, NULL, NO_VALGRIND },  /* Takes too long */
+   { "basic-disable-all-hwf", "basic", "--disable-hwf all", NO_VALGRIND },
    { "keygen"      },
    { "pubkey"      },
    { "hmac"        },
@@ -73,6 +73,7 @@ static struct {
    { "pkcs1v2"     },
    { "random"      },
    { "dsa-rfc6979" },
+   { "t-ecdsa"     },
    { "t-rsa-pss"   },
    { "t-ed25519"   },
    { "t-cv25519"   },
@@ -80,21 +81,24 @@ static struct {
    { "t-ed448"     },
    { "t-mlkem"     },
    { "t-mldsa"     },
+   { "t-sntrup761" },
+   { "t-kem"       },
    { "benchmark"   },
    { "bench-slope" },
    { "hashtest-6g", "hashtest", "--hugeblock --gigs 6 SHA1 SHA256 SHA512 "
                                                      "SHA3-512 SM3 BLAKE2S_256 "
                                                      "BLAKE2B_512 CRC32 "
                                                      "CRC24RFC2440",
-     LONG_RUNNING },
+     LONG_RUNNING|NO_VALGRIND },
    { "hashtest-256g", "hashtest", "--gigs 256 SHA1 SHA256 SHA512 SHA3-512 SM3",
-     LONG_RUNNING },
+     LONG_RUNNING|NO_VALGRIND },
    { NULL }
   };
 
 /* Extra files needed for the above tests.  */
 static const char *extratestfiles[] =
   {
+   "t-ecdsa.inp",
    "t-ed25519.inp",
    "t-ed448.inp",
    "t-rsa-pss.inp",
