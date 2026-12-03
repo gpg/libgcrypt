@@ -1354,6 +1354,12 @@ ecc_encrypt_raw (gcry_sexp_t *r_ciph, gcry_sexp_t s_data, gcry_sexp_t keyparms)
       goto leave;
     }
 
+  if (ec->model == MPI_EC_WEIERSTRASS && !_gcry_mpi_ec_curve_point (ec->Q, ec))
+    {
+      rc = GPG_ERR_BROKEN_PUBKEY;
+      goto leave;
+    }
+
   if ((ctx.flags & PUBKEY_FLAG_SM2))
     {
       /* All encryption will be done, return it.  */
