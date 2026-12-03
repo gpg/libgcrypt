@@ -60,8 +60,7 @@
  * - Add encapsulation key check for FIPS 203.  Let unpack_pk and
  *   indcpa_enc return success/error.
  *
- * - Add decapsulation key check for FIPS 203.  Let indcpa_dec return
- *   success/error.
+ * - Add decapsulation key check for FIPS 203 in crypto_kem_dec.
  *
  * - Add another decapsulation key check.  Let unpack_sk and
  *   indcpa_dec return success/error.
@@ -399,11 +398,6 @@ int indcpa_dec(uint8_t m[KYBER_INDCPA_MSGBYTES],
   polyvec b, skpv;
   poly v, mp;
 
-  /* Decapsulation key check.  Use the memory of M for this.  */
-  hash_h(m, sk+KYBER_INDCPA_SECRETKEYBYTES, KYBER_PUBLICKEYBYTES);
-  if (memcmp (m, sk+KYBER_SECRETKEYBYTES-2*KYBER_SYMBYTES, KYBER_SYMBYTES))
-    return -1;
-
   unpack_ciphertext(&b, &v, c);
   if (unpack_sk(&skpv, sk) < 0)
     return -1;
@@ -515,11 +509,18 @@ int crypto_kem_dec(uint8_t *ss,
   uint8_t cmp[KYBER_CIPHERTEXTBYTES];
   const uint8_t *pk = sk+KYBER_INDCPA_SECRETKEYBYTES;
 
+  /* Decapsulation key check.
+     Use the memory of BUF+KYBER_SYMBYTES for this.  */
+  hash_h(buf+KYBER_SYMBYTES, sk+KYBER_INDCPA_SECRETKEYBYTES,
+	 KYBER_PUBLICKEYBYTES);
+  if (memcmp(buf+KYBER_SYMBYTES, sk+KYBER_SECRETKEYBYTES-2*KYBER_SYMBYTES,
+	     KYBER_SYMBYTES))
+    return -1;
+
   if (indcpa_dec(buf, ct, sk) < 0)
     return -1;
 
   /* Multitarget countermeasure for coins + contributory KEM */
-  memcpy(buf+KYBER_SYMBYTES, sk+KYBER_SECRETKEYBYTES-2*KYBER_SYMBYTES, KYBER_SYMBYTES);
   hash_g(kr, buf, 2*KYBER_SYMBYTES);
 
   /* coins are in kr+KYBER_SYMBYTES */
