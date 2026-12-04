@@ -540,7 +540,8 @@ run_all_rng_tests (const char *program)
 
       i = 0;
 #ifdef HAVE_W32_SYSTEM
-      argv[i++] = xstrconcat (strchr (program, '\\')? "":".\\", program, NULL);
+      argv[i++] = xstrconcat (strpbrk (program, "\\/:")? "":".\\",
+                              program, NULL);
 #else
       argv[i++] = xstrconcat (strchr (program, '/')? "":"./", program, NULL);
 #endif
@@ -606,7 +607,7 @@ run_all_rng_tests (const char *program)
       if (verbose)
         info ("now running with options '%s'\n", options[idx]);
 #ifdef HAVE_W32_SYSTEM
-      strcpy (cmdline, strchr (program, '\\')? "":".\\");
+      strcpy (cmdline, strpbrk (program, "\\/:")? "":".\\");
 #else
       strcpy (cmdline, strchr (program, '/')? "":"./");
 #endif
@@ -624,7 +625,7 @@ run_all_rng_tests (const char *program)
         die ("running '%s' failed\n", cmdline);
     }
 
-  free (cmdline);
+  xfree (cmdline);
 }
 #endif
 
