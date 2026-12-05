@@ -207,7 +207,7 @@ int32_t decompose_88(int32_t *a0, int32_t a) {
   a1 ^= ct_ulong_gen_mask((uint32_t)(43 - a1) >> 31) & a1;
 
   *a0  = a - a1*2*GAMMA2_88;
-  *a0 -= (((Q-1)/2 - *a0) >> 31) & Q;
+  *a0 -= ct_ulong_gen_mask((uint32_t)((Q-1)/2 - *a0) >> 31) & Q;
   return a1;
 }
 #endif
@@ -220,7 +220,7 @@ int32_t decompose_32(int32_t *a0, int32_t a) {
   a1 &= 15;
 
   *a0  = a - a1*2*GAMMA2_32;
-  *a0 -= (((Q-1)/2 - *a0) >> 31) & Q;
+  *a0 -= ct_ulong_gen_mask((uint32_t)((Q-1)/2 - *a0) >> 31) & Q;
   return a1;
 }
 #endif
@@ -613,7 +613,7 @@ int poly_chknorm(const poly *a, int32_t B) {
      data but we must not leak the sign of the centralized representative. */
   for(i = 0; i < N; ++i) {
     /* Absolute value */
-    t = a->coeffs[i] >> 31;
+    t = ct_ulong_gen_mask((uint32_t)a->coeffs[i] >> 31);
     t = a->coeffs[i] - (t & 2*a->coeffs[i]);
 
     if(t >= B) {
@@ -1362,7 +1362,7 @@ int32_t reduce32(int32_t a) {
 * Returns r.
 **************************************************/
 int32_t caddq(int32_t a) {
-  a += (a >> 31) & Q;
+  a += ct_ulong_gen_mask((uint32_t)a >> 31) & Q;
   return a;
 }
 
