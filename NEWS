@@ -1,5 +1,11 @@
+Noteworthy changes in version 1.12.6 (unreleased)  [C29/A9/R_]
+-------------------------------------------------
+
+
 Noteworthy changes in version 1.12.5 (2026-12-07)  [C29/A9/R0]
 -------------------------------------------------
+
+ * Bugs:
 
    - Fix macOS build and enable asm implementations.  [T8463]
 
