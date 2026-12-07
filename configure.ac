@@ -57,9 +57,9 @@ AC_INIT([mym4_package],[mym4_version],[https://bugs.gnupg.org])
 #   (Interfaces removed:    CURRENT++, AGE=0, REVISION=0)
 #   (Interfaces added:      CURRENT++, AGE++, REVISION=0)
 #   (No interfaces changed:                   REVISION++)
-LIBGCRYPT_LT_CURRENT=28
-LIBGCRYPT_LT_AGE=8
-LIBGCRYPT_LT_REVISION=9
+LIBGCRYPT_LT_CURRENT=29
+LIBGCRYPT_LT_AGE=9
+LIBGCRYPT_LT_REVISION=0
 ################################################
 
 AC_SUBST(LIBGCRYPT_LT_CURRENT)
