@@ -1257,6 +1257,73 @@ static char thing[] =
 }
 
 
+/* A test based on bug 8267.  This is actually a simple test which
+ * checks only one error condition of gcry_sexp_find_token.  There are
+ * other functions which should also be tested.  */
+static void
+bug_8267 (int variant)
+{
+  gpg_error_t err;
+  const char part1[] = "(sig-val(rsa(s #";
+  const char part2[] = "#)))";
+  char *thing;
+  size_t thinglen, n;
+  int i;
+  gcry_sexp_t s_thing, s_rsa, s_item;
+
+  info ("checking fix for bug 8267 (variant %d)\n", variant);
+
+  thing = xmalloc (2*65536+500);
+  n = strlen (part1);
+  memcpy (thing, part1, n);
+  thinglen = n;
+  for (i=0; i < (variant==0? 65536 : 65535); i++)
+    {
+      thing[thinglen++] = '4';
+      thing[thinglen++] = '2';
+    }
+  n = strlen (part2);
+  memcpy (thing+thinglen, part2, n);
+  thinglen += n;
+  thing[thinglen] = 0;
+
+  err = gcry_sexp_new (&s_thing, thing, 0, 1);
+  if (variant == 0)
+    {
+      if (gpg_err_code (err) != GPG_ERR_INV_ARG)
+        die ("%s: scanning string did not detect overlong arg\n", __func__);
+      xfree (thing);
+      return;  /* All fine.  */
+    }
+  else if (err)
+    die ("%s: scanning long string failed: %s\n", __func__, gpg_strerror (err));
+  s_rsa = gcry_sexp_find_token (s_thing, "rsa", 0);
+  gcry_sexp_release (s_thing);
+  if (!s_rsa)
+    {
+      fail ("%s: 'rsa' token not found", __func__);
+      xfree (thing);
+      return;
+    }
+  s_item = gcry_sexp_find_token (s_rsa, "s", 0);
+  if (!s_item)
+    {
+      if (variant == 1)
+        ;  /* Expected.  */
+      else
+        {
+          fail ("%s: 's' token not found", __func__);
+          gcry_sexp_release (s_rsa);
+          xfree (thing);
+          return;
+        }
+    }
+  gcry_sexp_release (s_item);
+  gcry_sexp_release (s_rsa);
+  xfree (thing);
+}
+
+
 int
 main (int argc, char **argv)
 {
@@ -1337,7 +1404,9 @@ main (int argc, char **argv)
       check_sscan ();
       check_extract_param ();
       bug_1594 ();
-    }
+      bug_8267 (0);
+      bug_8267 (1);
+  }
   while (!error_count && loop--);
 
   return error_count? 1:0;

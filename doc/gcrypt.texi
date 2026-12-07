@@ -2828,11 +2828,11 @@ domain parameters of the public or private key.
 
 @item transient-key
 @cindex transient-key
-This flag is only meaningful for RSA, DSA, and ECC key generation.  If
-given, the key is created using a faster and a somewhat less secure
-random number generator.  This flag may be used for keys which are
-only used for a short time or per-message and do not require full
-cryptographic strength.
+This flag is only meaningful for RSA, DSA, ECC, and Kyber key
+generation.  If given, the key is created using a faster and a
+somewhat less secure random number generator.  This flag may be used
+for keys which are only used for a short time or per-message and do
+not require highest cryptographic strength.
 
 @item no-keytest
 @cindex no-keytest

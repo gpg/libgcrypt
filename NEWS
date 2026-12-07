@@ -1,6 +1,62 @@
 Noteworthy changes in version 1.12.5 (unreleased)  [C28/A8/R__]
 -------------------------------------------------
 
+   - Fix macOS build and enable asm implementations.  [T8463]
+
+   - Fix poly1305-p10 wrong tag calculation for some inputs.  [T8515]
+
+   - Make sure GCRYCTL_CLOSE_RANDOM_DEVICE also finishs the nonce
+     buffer.  [T8533]
+
+   - Fix implicit rejection key in decapsulation of sntrup761.  [T8542]
+
+   - Fix keygrip computation for SAFECURVE when using compressed point
+     format.  [T8561]
+
+   - Use GCRYECC_FLAG_LEAST_LEAK for KEM ECDH.  [T8548]
+
+   - Fix key generation without a seed for ML-DSA.  [rCfe5e9b8d98]
+
+   - Fix NULL pointer dereference in mpi_invm for a 0.  [rCb1cde3c4f5]
+
+   - Validate input public key in elg_verify.  [T8580]
+
+   - Avoid calling BUG for a corrupted s-expression list.  [T8267]
+
+   - Fix DHKEM constant for the one with X448.  [8588]
+
+   - Validate public key when encrypting with Classic curves.  [T8589]
+
+ * Performance:
+
+   - aes: Various RISCV improvements.  [T8401]
+
+   - chacha20: Add RISC-V Zvkb intrinsics implementation.  [rC99e3d7d160]
+
+   - sha1: Add RISC-V Zvkb intrinsics implementation.  [rC5b9305f2ab]
+
+   - Allow key generation using standard strong random for Kyber when
+     using the transient-key flag.  [rC9e68214f70]
+
+   - Many more performance improvements, in particular for RISCV.
+
+ * Other:
+
+   - dilithium: Allow for an empty label parameter.
+     [rC57d00b4121,T8517]
+
+   - dilithium: Allow signing from unexpanded private key.  [T8517]
+
+   - salsa20: Allow setting block counter with 16-byte IV.  [rC6908b37af8]
+
+   - Allow zero size allocation for malloc and malloc_secure.  [T8575]
+
+   - Add input validations of FIPS-203 to ML-KEM.  [T8579]
+
+   - Add some more tests to the testdrv tool.  [rC0b6126786b]
+
+   - Add OIDs for AESWRAP and GCRY_PK_MLKEM.  [rC87e30dc3fd]
+
 
  Release-info: https://dev.gnupg.org/T8451
 

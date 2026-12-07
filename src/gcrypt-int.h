@@ -42,7 +42,8 @@ typedef struct mpi_ec_ctx_s *mpi_ec_t;
 struct kem_genkey_extra_data_s
 {
   struct {
-    unsigned int seed:1;  /* If set SEED will be returned.  */
+    unsigned int seed:1;       /* If set SEED will be returned.  */
+    unsigned int transient:1;  /* If set a transient key will be generated.  */
   } request;
   void *seed;      /* Will receive the used seed - caller must free.  */
   size_t seedlen;  /* And the length.  */

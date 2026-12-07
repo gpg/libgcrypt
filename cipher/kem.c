@@ -27,6 +27,7 @@
 
 #include "g10lib.h"
 #include "cipher.h"
+#include "pubkey-internal.h"
 #include "sntrup761.h"
 #include "mceliece6688128f.h"
 #if USE_KYBER
@@ -215,7 +216,8 @@ _gcry_kem_encap (int algo,
         return GPG_ERR_INV_ARG;
       if (optional && optional_len != GCRY_KEM_MLKEM_RANDOM_LEN)
 	return GPG_ERR_INV_ARG;
-      kyber_encap (algo, ciphertext, shared, pubkey, optional);
+      if (kyber_encap (algo, ciphertext, shared, pubkey, optional) < 0)
+	return GPG_ERR_INV_ARG;
       _gcry_burn_stack (KYBER_ENCAP_STACK_BURN (algo));
       return 0;
 
@@ -226,7 +228,8 @@ _gcry_kem_encap (int algo,
         return GPG_ERR_INV_ARG;
       if (optional && optional_len != GCRY_KEM_MLKEM_RANDOM_LEN)
 	return GPG_ERR_INV_ARG;
-      kyber_encap (algo, ciphertext, shared, pubkey, optional);
+      if (kyber_encap (algo, ciphertext, shared, pubkey, optional) < 0)
+	return GPG_ERR_INV_ARG;
       _gcry_burn_stack (KYBER_ENCAP_STACK_BURN (algo));
       return 0;
 
@@ -237,7 +240,8 @@ _gcry_kem_encap (int algo,
         return GPG_ERR_INV_ARG;
       if (optional && optional_len != GCRY_KEM_MLKEM_RANDOM_LEN)
 	return GPG_ERR_INV_ARG;
-      kyber_encap (algo, ciphertext, shared, pubkey, optional);
+      if (kyber_encap (algo, ciphertext, shared, pubkey, optional) < 0)
+	return GPG_ERR_INV_ARG;
       _gcry_burn_stack (KYBER_ENCAP_STACK_BURN (algo));
       return 0;
 #endif
@@ -320,7 +324,8 @@ _gcry_kem_decap (int algo,
         return GPG_ERR_INV_ARG;
       if (optional != NULL || optional_len != 0)
         return GPG_ERR_INV_ARG;
-      kyber_decap (algo, shared, ciphertext, seckey);
+      if (kyber_decap (algo, shared, ciphertext, seckey) < 0)
+        return GPG_ERR_INV_ARG;
       _gcry_burn_stack (KYBER_DECAP_STACK_BURN (algo));
       return 0;
 
@@ -331,7 +336,8 @@ _gcry_kem_decap (int algo,
         return GPG_ERR_INV_ARG;
       if (optional != NULL || optional_len != 0)
         return GPG_ERR_INV_ARG;
-      kyber_decap (algo, shared, ciphertext, seckey);
+      if (kyber_decap (algo, shared, ciphertext, seckey) < 0)
+        return GPG_ERR_INV_ARG;
       _gcry_burn_stack (KYBER_DECAP_STACK_BURN (algo));
       return 0;
 
@@ -342,7 +348,8 @@ _gcry_kem_decap (int algo,
         return GPG_ERR_INV_ARG;
       if (optional != NULL || optional_len != 0)
         return GPG_ERR_INV_ARG;
-      kyber_decap (algo, shared, ciphertext, seckey);
+      if (kyber_decap (algo, shared, ciphertext, seckey) < 0)
+        return GPG_ERR_INV_ARG;
       _gcry_burn_stack (KYBER_DECAP_STACK_BURN (algo));
       return 0;
 #endif
@@ -417,12 +424,14 @@ kem_generate (const gcry_sexp_t genparms, gcry_sexp_t *r_skey)
   void *seckey = NULL;
   size_t pubkey_len, seckey_len;
   gcry_sexp_t deriveparms = NULL;
+  gcry_sexp_t s_flags = NULL;
+  int flags = 0;
   struct {
     gcry_sexp_t sexp;
     const void *seed;
     size_t seedlen;
   } seedparm = { NULL, NULL, 0 };
-  struct kem_genkey_extra_data_s extra = { { 0 }, NULL, 0 };
+  struct kem_genkey_extra_data_s extra = { { 0, 0 }, NULL, 0 };
 
   algo = sexp_nth_data (genparms, 0, &algolen);
   if (!algo || !algolen)
@@ -438,6 +447,14 @@ kem_generate (const gcry_sexp_t genparms, gcry_sexp_t *r_skey)
   extra.seedlen = kem_infos[i].seed_len;
   /* (from here on we can jump to leave for cleanup)  */
 
+  /* Parse an optional flags list.  */
+  s_flags = sexp_find_token (genparms, "flags", 0);
+  if (s_flags && (ec = _gcry_pk_util_parse_flaglist (s_flags, &flags, NULL)))
+    goto leave;
+  if ((flags & PUBKEY_FLAG_TRANSIENT_KEY))
+    extra.request.transient = 1;
+
+  /* Look for derive parameters.  */
   deriveparms = sexp_find_token (genparms, "derive-parms", 0);
   if (deriveparms)
     {
@@ -520,6 +537,7 @@ kem_generate (const gcry_sexp_t genparms, gcry_sexp_t *r_skey)
     }
   sexp_release (seedparm.sexp);
   sexp_release (deriveparms);
+  sexp_release (s_flags);
   xfree (pubkey);
   return ec;
 }

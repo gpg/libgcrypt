@@ -661,6 +661,7 @@ check_generated_kem_key (gcry_sexp_t key, const char *algoname)
 
 
 #define TEST_NOFIPS         (1 << 0)
+#define TEST_TRANSIENT      (1 << 1)
 
 static void
 check_kem_keys (void)
@@ -674,6 +675,9 @@ check_kem_keys (void)
     { "kyber512", TEST_NOFIPS },
     { "kyber768", TEST_NOFIPS },
     { "kyber1024", TEST_NOFIPS },
+    { "kyber512", TEST_NOFIPS|TEST_TRANSIENT },
+    { "kyber768", TEST_NOFIPS|TEST_TRANSIENT },
+    { "kyber1024", TEST_NOFIPS|TEST_TRANSIENT },
 #endif
   };
 
@@ -683,9 +687,14 @@ check_kem_keys (void)
 
   for (testno=0; testno < DIM (tv); testno++)
     {
+      int transient = !!(tv[testno].flags & TEST_TRANSIENT);
+
       if (verbose)
-        info ("creating KEM key using algo %s\n", tv[testno].algonames);
-      rc = gcry_sexp_build (&keyparm, NULL, "(genkey(%s))",
+        info ("creating KEM key using algo %s%s\n",
+              tv[testno].algonames, transient? " (transient-key)":"");
+      rc = gcry_sexp_build (&keyparm, NULL,
+                            transient ? "(genkey(%s(flags transient-key)))"
+                            /* */     : "(genkey(%s))",
                             tv[testno].algonames);
       if (rc)
         die ("error creating S-expression: %s\n", gpg_strerror (rc));

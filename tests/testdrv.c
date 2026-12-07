@@ -40,6 +40,7 @@
 
 /* Flags for testpgms.  */
 #define LONG_RUNNING 1
+#define NO_VALGRIND  2  /* Do not run under valgrind control */
 
 /* This is our list of tests which are run in this order.  */
 static struct {
@@ -57,10 +58,10 @@ static struct {
    { "t-mpi-bit"   },
    { "t-mpi-point" },
    { "curves"      },
-   { "t-lock"      },
+   { "t-lock"       , NULL, NULL, NO_VALGRIND },  /* May not work.  */
    { "prime"       },
-   { "basic"       },
-   { "basic-disable-all-hwf", "basic", "--disable-hwf all" },
+   { "basic"        , NULL, NULL, NO_VALGRIND },  /* Takes too long */
+   { "basic-disable-all-hwf", "basic", "--disable-hwf all", NO_VALGRIND },
    { "keygen"      },
    { "pubkey"      },
    { "hmac"        },
@@ -72,6 +73,7 @@ static struct {
    { "pkcs1v2"     },
    { "random"      },
    { "dsa-rfc6979" },
+   { "t-ecdsa"     },
    { "t-rsa-pss"   },
    { "t-ed25519"   },
    { "t-cv25519"   },
@@ -79,21 +81,24 @@ static struct {
    { "t-ed448"     },
    { "t-mlkem"     },
    { "t-mldsa"     },
+   { "t-sntrup761" },
+   { "t-kem"       },
    { "benchmark"   },
    { "bench-slope" },
    { "hashtest-6g", "hashtest", "--hugeblock --gigs 6 SHA1 SHA256 SHA512 "
                                                      "SHA3-512 SM3 BLAKE2S_256 "
                                                      "BLAKE2B_512 CRC32 "
                                                      "CRC24RFC2440",
-     LONG_RUNNING },
+     LONG_RUNNING|NO_VALGRIND },
    { "hashtest-256g", "hashtest", "--gigs 256 SHA1 SHA256 SHA512 SHA3-512 SM3",
-     LONG_RUNNING },
+     LONG_RUNNING|NO_VALGRIND },
    { NULL }
   };
 
 /* Extra files needed for the above tests.  */
 static const char *extratestfiles[] =
   {
+   "t-ecdsa.inp",
    "t-ed25519.inp",
    "t-ed448.inp",
    "t-rsa-pss.inp",
@@ -143,12 +148,12 @@ static void printresult (const char *format, ...) \
 static int verbose;
 static int debug;
 static int error_count;
+static int with_valgrind;
 static int die_on_error;
 static int long_running;
 static char **myenviron;
 static int testcount, failcount, passcount, skipcount;
 
-#ifdef HAVE_W32_SYSTEM
 static char *
 my_stpcpy (char *a, const char *b)
 {
@@ -158,7 +163,6 @@ my_stpcpy (char *a, const char *b)
 
   return a;
 }
-#endif /*HAVE_W32_SYSTEM*/
 
 /* Reporting functions.  */
 static void
@@ -210,6 +214,49 @@ xstrdup (const char *s)
   char *p = xmalloc (n+1);
   strcpy (p, s);
   return p;
+}
+
+
+static char *
+my_vstrconcat (const char *s1, va_list arg_ptr)
+{
+  const char *argv[48];
+  size_t argc;
+  size_t needed;
+  char *buffer, *p;
+
+  argc = 0;
+  argv[argc++] = s1;
+  needed = strlen (s1);
+  while (((argv[argc] = va_arg (arg_ptr, const char *))))
+    {
+      needed += strlen (argv[argc]);
+      if (argc >= DIM (argv)-1)
+        die ("fatal: too many args for xstrconcat\n");
+      argc++;
+    }
+  needed++;
+  buffer = xmalloc (needed);
+  for (p = buffer, argc=0; argv[argc]; argc++)
+    p = my_stpcpy (p, argv[argc]);
+  return buffer;
+}
+
+static char *
+xstrconcat (const char *s1, ...)
+{
+  va_list arg_ptr;
+  char *result;
+
+  if (!s1)
+    result = xstrdup ("");
+  else
+    {
+      va_start (arg_ptr, s1);
+      result = my_vstrconcat (s1, arg_ptr);
+      va_end (arg_ptr);
+    }
+  return result;
 }
 
 
@@ -523,22 +570,53 @@ my_spawn (const char *pgmname, char **argv, char **envp, MYPID_T *pid)
   char **arg_list;
   int i, j;
   int fd;
+  char *freethis1 = NULL;
+  char *freethis2 = NULL;
 
   /* Create the command line argument array.  */
   i = 0;
   if (argv)
     while (argv[i])
       i++;
-  arg_list = xcalloc (i+2, sizeof *arg_list);
-  arg_list[0] = (char*)strrchr (pgmname, '/');
-  if (arg_list[0])
-    arg_list[0]++;
-  else
-    arg_list[0] = xstrdup (pgmname);
-  if (argv)
-    for (i=0,j=1; argv[i]; i++, j++)
-      arg_list[j] = (char*)argv[i];
 
+  if (with_valgrind)
+    {
+      /* We will call valgrind this way:
+       * "/usr/bin/valgrind" -q --leak-check=no --track-origins=yes
+       *                     --error-exitcode=154 --exit-on-first-error=yes
+       */
+      arg_list = xcalloc (6+i+2, sizeof *arg_list);
+      arg_list[0] = xstrdup("/usr/bin/valgrind");
+      arg_list[1] = (char*)"-q";
+      arg_list[2] = (char*)"--leak-check=no";
+      arg_list[3] = (char*)"--track-origins=yes";
+      arg_list[4] = (char*)"--error-exitcode=154";
+      arg_list[5] = (char*)"--exit-on-first-error=yes";
+#ifdef HAVE_W32_SYSTEM
+      arg_list[6] = xstrconcat (strchr (pgmname,'\\')? "":".\\", pgmname,NULL);
+#else
+      arg_list[6] = xstrconcat (strchr (pgmname,'/')? "":"./", pgmname,NULL);
+#endif
+      if (argv)
+        for (i=0,j=7; argv[i]; i++, j++)
+          arg_list[j] = (char*)argv[i];
+      pgmname = arg_list[0];
+      freethis1 = arg_list[0];
+      freethis2 = arg_list[6];
+    }
+  else
+    {
+      arg_list = xcalloc (i+2, sizeof *arg_list);
+      arg_list[0] = (char*)strrchr (pgmname, '/');
+      if (arg_list[0])
+        arg_list[0]++;
+      else
+        arg_list[0] = xstrdup (pgmname);
+
+      if (argv)
+        for (i=0,j=1; argv[i]; i++, j++)
+          arg_list[j] = (char*)argv[i];
+    }
 
   *pid = fork ();
   if (*pid == MYINVALID_PID)
@@ -591,6 +669,8 @@ my_spawn (const char *pgmname, char **argv, char **envp, MYPID_T *pid)
     }
 
   /* This is the parent. */
+  xfree (freethis1);
+  xfree (freethis2);
   xfree (arg_list);
   return 0;
 #endif /*!HAVE_W32_SYSTEM*/
@@ -699,6 +779,7 @@ run_one_test (int idx)
   const char *name = testpgms[idx].name;
   const char *pgm = testpgms[idx].pgm;
   char **args;
+  int save_valgrind;
 
   if (!pgm)
     pgm = name;
@@ -713,7 +794,11 @@ run_one_test (int idx)
     }
 
   args = testpgms[idx].args? strtokenize (testpgms[idx].args, " ") : NULL;
+  save_valgrind = with_valgrind;
+  if ((testpgms[idx].flags & NO_VALGRIND))
+    with_valgrind = 0;
   rc = my_spawn (pgm, args, myenviron, &pid);
+  with_valgrind = save_valgrind;
   xfree (args);
   if (rc)
     {
@@ -815,6 +900,7 @@ main (int argc, char **argv)
                  "  --files         list all files\n"
                  "  --long          include long running tests\n"
                  "  --exec          exec given pgm and args\n"
+                 "  --valgrind      run tests under Valgrind control\n"
                  , stdout);
           exit (0);
         }
@@ -847,6 +933,11 @@ main (int argc, char **argv)
       else if (!strcmp (*argv, "--exec"))
         {
           listtests = 3;
+          argc--; argv++;
+        }
+      else if (!strcmp (*argv, "--valgrind"))
+        {
+          with_valgrind = 1;
           argc--; argv++;
         }
       else if (!strcmp (*argv, "--long"))
