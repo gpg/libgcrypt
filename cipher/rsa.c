@@ -332,6 +332,7 @@ generate_std (RSA_secret_key *sk, unsigned int nbits, unsigned long use_e,
   mpi_sub_ui( t2, q, 1 );
   mpi_mul( phi, t1, t2 );
   mpi_gcd (g, t1, t2);
+  /* calculate Carmichael function: f = lcm(p-1,q-1) */
   mpi_fdiv_q(f, phi, g);
 
   while (!mpi_gcd(t1, e, phi)) /* (while gcd is not 1) */
@@ -342,10 +343,10 @@ generate_std (RSA_secret_key *sk, unsigned int nbits, unsigned long use_e,
       mpi_add_ui (e, e, 2);
     }
 
-  /* calculate the secret key d = e^-1 mod phi */
+  /* calculate the secret key d = e^-1 mod f */
   d = mpi_snew ( nbits );
   mpi_invm (d, e, f );
-  /* calculate the inverse of p and q (used for chinese remainder theorem)*/
+  /* calculate the inverse of p mod q (used for chinese remainder theorem) */
   u = mpi_snew ( nbits );
   mpi_invm(u, p, q );
 
@@ -648,11 +649,12 @@ generate_fips (RSA_secret_key *sk, unsigned int nbits, unsigned long use_e,
       /* calculate the modulus */
       mpi_mul (n, p, q);
 
-      /* calculate the secret key d = e^1 mod phi */
+      /* calculate Carmichael function: f = lcm(p-1,q-1) */
       mpi_gcd (g, p1, q1);
       mpi_fdiv_q (f, p1, g);
       mpi_mul (f, f, q1);
 
+      /* calculate the secret key d = e^-1 mod f */
       mpi_invm (d, e, f);
 
       _gcry_mpi_release (f);
@@ -660,7 +662,7 @@ generate_fips (RSA_secret_key *sk, unsigned int nbits, unsigned long use_e,
       if (mpi_get_nbits (d) < pbits)
         goto retry;
 
-      /* calculate the inverse of p and q (used for chinese remainder theorem)*/
+      /* calculate the inverse of p mod q (used for chinese remainder theorem)*/
       mpi_invm (u, p, q );
     }
 
@@ -758,7 +760,7 @@ generate_x931 (RSA_secret_key *sk, unsigned int nbits, unsigned long e_value,
   gcry_mpi_t e;    /* The public exponent.  */
   gcry_mpi_t n;    /* The public key.  */
   gcry_mpi_t d;    /* The private key */
-  gcry_mpi_t u;    /* The inverse of p and q.  */
+  gcry_mpi_t u;    /* The inverse of p mod q.  */
   gcry_mpi_t pm1;  /* p - 1  */
   gcry_mpi_t qm1;  /* q - 1  */
   gcry_mpi_t phi;  /* Euler totient.  */
@@ -919,7 +921,7 @@ generate_x931 (RSA_secret_key *sk, unsigned int nbits, unsigned long e_value,
   /* Compute the secret key:  d = e^{-1} mod lcm(p-1,q-1) */
   mpi_invm (d, e, f);
 
-  /* Compute the inverse of p and q.  */
+  /* Compute the inverse of p mod q.  */
   u = f; f = NULL;
   mpi_invm (u, p, q );
 
