@@ -66,20 +66,20 @@
 #define POLY1305_PUSH_REGS() \
 	stp x19, x20, [sp, #-16]!; \
 	CFI_ADJUST_CFA_OFFSET(16); \
-	CFI_REG_ON_STACK(19, 0); \
-	CFI_REG_ON_STACK(20, 8); \
+	CFI_REL_OFFSET(x19, 0); \
+	CFI_REL_OFFSET(x20, 8); \
 	stp x21, x22, [sp, #-16]!; \
 	CFI_ADJUST_CFA_OFFSET(16); \
-	CFI_REG_ON_STACK(21, 0); \
-	CFI_REG_ON_STACK(22, 8); \
+	CFI_REL_OFFSET(x21, 0); \
+	CFI_REL_OFFSET(x22, 8); \
 	stp x23, x24, [sp, #-16]!; \
 	CFI_ADJUST_CFA_OFFSET(16); \
-	CFI_REG_ON_STACK(23, 0); \
-	CFI_REG_ON_STACK(24, 8); \
+	CFI_REL_OFFSET(x23, 0); \
+	CFI_REL_OFFSET(x24, 8); \
 	stp x25, x26, [sp, #-16]!; \
 	CFI_ADJUST_CFA_OFFSET(16); \
-	CFI_REG_ON_STACK(25, 0); \
-	CFI_REG_ON_STACK(26, 8);
+	CFI_REL_OFFSET(x25, 0); \
+	CFI_REL_OFFSET(x26, 8);
 
 #define POLY1305_POP_REGS() \
 	ldp x25, x26, [sp], #16; \
