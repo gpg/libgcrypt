@@ -205,8 +205,8 @@ _gcry_camellia_arm_encrypt_block:
 	CFI_STARTPROC()
 	stp x19, x20, [sp, #-16]!
 	CFI_ADJUST_CFA_OFFSET(16)
-	CFI_REG_ON_STACK(19, 0)
-	CFI_REG_ON_STACK(20, 8)
+	CFI_REL_OFFSET(x19, 0)
+	CFI_REL_OFFSET(x20, 8)
 
 	/* input:
 	 *	x0: keytable
@@ -264,8 +264,8 @@ _gcry_camellia_arm_decrypt_block:
 	CFI_STARTPROC()
 	stp x19, x20, [sp, #-16]!
 	CFI_ADJUST_CFA_OFFSET(16)
-	CFI_REG_ON_STACK(19, 0)
-	CFI_REG_ON_STACK(20, 8)
+	CFI_REL_OFFSET(x19, 0)
+	CFI_REL_OFFSET(x20, 8)
 
 	/* input:
 	 *	x0: keytable
