@@ -357,8 +357,8 @@ _gcry_sm4_aarch64_crypt_blk1_8:
 
     stp x29, x30, [sp, #-16]!;
     CFI_ADJUST_CFA_OFFSET(16);
-    CFI_REG_ON_STACK(29, 0);
-    CFI_REG_ON_STACK(30, 8);
+    CFI_REL_OFFSET(x29, 0);
+    CFI_REL_OFFSET(x30, 8);
     VPUSH_ABI;
 
     preload_sbox(x5);
@@ -417,8 +417,8 @@ _gcry_sm4_aarch64_crypt:
 
     stp x29, x30, [sp, #-16]!;
     CFI_ADJUST_CFA_OFFSET(16);
-    CFI_REG_ON_STACK(29, 0);
-    CFI_REG_ON_STACK(30, 8);
+    CFI_REL_OFFSET(x29, 0);
+    CFI_REL_OFFSET(x30, 8);
     VPUSH_ABI;
 
     preload_sbox(x5);
@@ -461,8 +461,8 @@ _gcry_sm4_aarch64_cbc_dec:
 
     stp x29, x30, [sp, #-16]!;
     CFI_ADJUST_CFA_OFFSET(16);
-    CFI_REG_ON_STACK(29, 0);
-    CFI_REG_ON_STACK(30, 8);
+    CFI_REL_OFFSET(x29, 0);
+    CFI_REL_OFFSET(x30, 8);
     VPUSH_ABI;
 
     preload_sbox(x5);
@@ -525,8 +525,8 @@ _gcry_sm4_aarch64_cfb_dec:
 
     stp x29, x30, [sp, #-16]!;
     CFI_ADJUST_CFA_OFFSET(16);
-    CFI_REG_ON_STACK(29, 0);
-    CFI_REG_ON_STACK(30, 8);
+    CFI_REL_OFFSET(x29, 0);
+    CFI_REL_OFFSET(x30, 8);
     VPUSH_ABI;
 
     preload_sbox(x5);
@@ -589,8 +589,8 @@ _gcry_sm4_aarch64_ctr_enc:
 
     stp x29, x30, [sp, #-16]!;
     CFI_ADJUST_CFA_OFFSET(16);
-    CFI_REG_ON_STACK(29, 0);
-    CFI_REG_ON_STACK(30, 8);
+    CFI_REL_OFFSET(x29, 0);
+    CFI_REL_OFFSET(x30, 8);
     VPUSH_ABI;
 
     preload_sbox(x5);
