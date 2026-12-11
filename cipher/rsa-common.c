@@ -203,6 +203,7 @@ _gcry_rsa_pkcs1_decode_for_enc (unsigned char **r_result, size_t *r_resultlen,
   unsigned char *frame = NULL;
   size_t nframe = (nbits+7) / 8;
   size_t n, n0;
+  size_t nps; /* Number of padding.  Value may be nagative in calculation.  */
   unsigned int failed = 0;
   unsigned int not_found = 1;
 
@@ -232,9 +233,8 @@ _gcry_rsa_pkcs1_decode_for_enc (unsigned char **r_result, size_t *r_resultlen,
       xfree (frame);
       return GPG_ERR_ENCODING_PROBLEM;  /* Too short.  */
     }
-  n = 0;
-  if (!frame[0])
-    n++;
+  n = ct_is_zero (frame[0]);
+  nps = -n;  /* Decrement for the first 0x00 byte, in advance.  */
   failed |= ct_not_equal_byte (frame[n++], 0x02);
 
   /* Find the terminating zero byte.  */
@@ -248,6 +248,12 @@ _gcry_rsa_pkcs1_decode_for_enc (unsigned char **r_result, size_t *r_resultlen,
   failed |= not_found;
   n0 += ct_is_zero (not_found); /* Skip the zero byte.  */
 
+  /* Check the length of PS is at least 8.  */
+  nps += n0;
+  nps -= 1;                      /* Decrement for the 0x02 byte.  */
+  nps -= ct_is_zero (not_found); /* Decrement for the second 0x00 byte.  */
+  failed |= ((nps - 8) >> (sizeof (size_t)*8 - 1));
+
   /* To avoid an extra allocation we reuse the frame buffer.  The only
      caller of this function will anyway free the result soon.  */
   memmov_independently (frame, frame + n0, nframe - n0, nframe);
@@ -258,12 +264,6 @@ _gcry_rsa_pkcs1_decode_for_enc (unsigned char **r_result, size_t *r_resultlen,
   if (DBG_CIPHER)
     log_printhex ("value extracted from PKCS#1 block type 2 encoded data",
                   *r_result, *r_resultlen);
-
-  /* Check the length of PS is at least 8.  */
-  n0 -= ct_is_zero (frame[0]);  /* First 0x00 */
-  n0 -= 1;                      /* 0x02 */
-  n0 -= ct_is_zero (not_found); /* Second 0x00 */
-  failed |= ((n0 - 8) >> (sizeof (size_t)*8 - 1));
 
   return (0U - failed) & GPG_ERR_ENCODING_PROBLEM;
 }
