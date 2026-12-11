@@ -1413,6 +1413,7 @@ do_vsexp_sscan (gcry_sexp_t *retsexp, size_t *erroff,
 
               if (datalen > 65535)
                 {
+                  xfree (b64buf);
                   *erroff = p - buffer;
                   err = GPG_ERR_INV_ARG;
                   goto leave;

@@ -2485,7 +2485,7 @@ RSA public modulus @math{n}.
 @item e-mpi
 RSA public exponent @math{e}.
 @item d-mpi
-RSA secret exponent @math{d = e^{-1} \bmod (p-1)(q-1)}.
+RSA secret exponent @math{d = e^{-1} \bmod \mathop{\rm lcm}(p-1,q-1)}.
 @item p-mpi
 RSA secret prime @math{p}.
 @item q-mpi
