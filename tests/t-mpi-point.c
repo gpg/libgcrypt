@@ -4407,6 +4407,107 @@ out:
 }
 
 
+/* Check EC operations with coordinates and curve parameters which
+   are zero represented by an MPI without any allocated limb.  */
+static void
+nolimbs_ec_math (void)
+{
+  gpg_error_t err;
+  gcry_ctx_t ctx;
+  gcry_sexp_t keyparam;
+  gcry_mpi_t p, a, b, n, g_mpi, k, ks, x, y, x2, y2;
+  gcry_mpi_point_t G, Q, Q2, P;
+
+  wherestr = "nolimbs_ec_math";
+  info ("checking EC math with zeros without limbs\n");
+
+  /* secp192k1, a curve with A = 0 which is not known to libgcrypt.  */
+  p = hex2mpi ("FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFEE37");
+  a = gcry_mpi_new (0);
+  b = gcry_mpi_set_ui (NULL, 3);
+  g_mpi = hex2mpi ("04"
+                   "DB4FF10EC057E9AE26B07D0280B7F4341DA5D1B1EAE06C7D"
+                   "9B2F2F6D9C5628A7844163D015BE86344082AA88D95E2F9D");
+  n = hex2mpi ("FFFFFFFFFFFFFFFFFFFFFFFE26F2FC170F69466A74DEFD8D");
+  err = gcry_sexp_build (&keyparam, NULL,
+                         "(ecc (p %m)(a %m)(b %m)(g %m)(n %m))",
+                         p, a, b, g_mpi, n);
+  if (err)
+    die ("gcry_sexp_build failed: %s\n", gpg_strerror (err));
+  err = gcry_mpi_ec_new (&ctx, keyparam, NULL);
+  if (err)
+    die ("gcry_mpi_ec_new failed: %s\n", gpg_strerror (err));
+  gcry_sexp_release (keyparam);
+
+  /* A secure scalar selects the least leak code path; it must give
+     the same result as the regular one.  */
+  G = gcry_mpi_ec_get_point ("g", ctx, 1);
+  if (!gcry_mpi_ec_curve_point (G, ctx))
+    fail ("G is not on the curve\n");
+  k = hex2mpi ("123456789ABCDEF0FEDCBA9876543210DEADBEEFCAFE");
+  ks = gcry_mpi_copy (k);
+  gcry_mpi_set_flag (ks, GCRYMPI_FLAG_SECURE);
+  Q = gcry_mpi_point_new (0);
+  Q2 = gcry_mpi_point_new (0);
+  gcry_mpi_ec_mul (Q, k, G, ctx);
+  gcry_mpi_ec_mul (Q2, ks, G, ctx);
+  x = gcry_mpi_new (0);
+  y = gcry_mpi_new (0);
+  x2 = gcry_mpi_new (0);
+  y2 = gcry_mpi_new (0);
+  if (gcry_mpi_ec_get_affine (x, y, Q, ctx)
+      || gcry_mpi_ec_get_affine (x2, y2, Q2, ctx))
+    fail ("failed to get affine coordinates\n");
+  else if (gcry_mpi_cmp (x, x2) || gcry_mpi_cmp (y, y2))
+    {
+      fail ("k*G differs for a secure k\n");
+      print_point ("  k*G", Q);
+      print_point ("  k*G (secure k)", Q2);
+    }
+  if (!gcry_mpi_ec_curve_point (Q2, ctx))
+    fail ("k*G (secure k) is not on the curve\n");
+  gcry_mpi_point_release (Q);
+  gcry_mpi_point_release (Q2);
+  gcry_mpi_point_release (G);
+  gcry_mpi_release (k);
+  gcry_mpi_release (ks);
+  gcry_ctx_release (ctx);
+
+  /* Field specific code for Ed25519 requires fixed size operands.
+     (0 : 2 : 2) is the neutral element.  */
+  if (!gcry_fips_mode_active ())
+    {
+      err = gcry_mpi_ec_new (&ctx, NULL, "Ed25519");
+      if (err)
+        die ("gcry_mpi_ec_new failed: %s\n", gpg_strerror (err));
+      P = gcry_mpi_point_snatch_set (NULL, gcry_mpi_new (0),
+                                     gcry_mpi_set_ui (NULL, 2),
+                                     gcry_mpi_set_ui (NULL, 2));
+      if (gcry_mpi_ec_get_affine (x, y, P, ctx))
+        fail ("failed to get affine coordinates of (0:2:2)\n");
+      else if (gcry_mpi_cmp_ui (x, 0) || gcry_mpi_cmp_ui (y, 1))
+        fail ("wrong affine coordinates of (0:2:2)\n");
+      if (!gcry_mpi_ec_curve_point (P, ctx))
+        fail ("(0:2:2) is not on the curve\n");
+      gcry_mpi_point_get (x, y, NULL, P);
+      if (gcry_mpi_cmp_ui (x, 0) || gcry_mpi_cmp_ui (y, 2))
+        fail ("point modified by gcry_mpi_ec_get_affine\n");
+      gcry_mpi_point_release (P);
+      gcry_ctx_release (ctx);
+    }
+
+  gcry_mpi_release (x);
+  gcry_mpi_release (y);
+  gcry_mpi_release (x2);
+  gcry_mpi_release (y2);
+  gcry_mpi_release (p);
+  gcry_mpi_release (a);
+  gcry_mpi_release (b);
+  gcry_mpi_release (n);
+  gcry_mpi_release (g_mpi);
+}
+
+
 int
 main (int argc, char **argv)
 {
@@ -4432,6 +4533,7 @@ main (int argc, char **argv)
   point_on_curve ();
   check_ec_mul ();
   check_ec_mul_reduction ();
+  nolimbs_ec_math ();
 
   /* The tests are for P-192 and ed25519 which are not supported in
      FIPS mode.  */

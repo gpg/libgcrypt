@@ -304,7 +304,10 @@ ec_mod (gcry_mpi_t w, mpi_ec_t ec)
     _gcry_mpi_mod (w, w, ec->p);
 
   if ((ec->flags & GCRYECC_FLAG_LEAST_LEAK))
-    w->nlimbs = ec->p->nlimbs;
+    {
+      mpi_resize (w, ec->p->nlimbs);
+      w->nlimbs = ec->p->nlimbs;
+    }
 }
 
 static void
@@ -365,6 +368,14 @@ ec_mulm_lli (gcry_mpi_t w, gcry_mpi_t u, gcry_mpi_t v, mpi_ec_t ctx)
 
   usize = u->nlimbs;
   vsize = v->nlimbs;
+  if (!usize || !vsize)
+    {
+      /* A zero may come without any limb.  */
+      mpi_resize (w, ctx->p->nlimbs);
+      MPN_ZERO (w->d, ctx->p->nlimbs);
+      w->nlimbs = ctx->p->nlimbs;
+      return;
+    }
   wsize = usize + vsize;
   mpi_resize (w, wsize);
   w->nlimbs = wsize;
@@ -1283,17 +1294,27 @@ _gcry_mpi_ec_get_affine (gcry_mpi_t x, gcry_mpi_t y, mpi_point_t point,
         mpi_resize (z, ctx->p->nlimbs);
         z->nlimbs = ctx->p->nlimbs;
 
+        /* Field specific MULM requires operands of P's size, but
+           POINT shall not be modified.  */
         if (x)
           {
-            mpi_resize (x, ctx->p->nlimbs);
-            x->nlimbs = ctx->p->nlimbs;
-            ctx->mulm (x, point->x, z, ctx);
+            mpi_set (x, point->x);
+            if (x->nlimbs < ctx->p->nlimbs)
+              {
+                mpi_resize (x, ctx->p->nlimbs);
+                x->nlimbs = ctx->p->nlimbs;
+              }
+            ctx->mulm (x, x, z, ctx);
           }
         if (y)
           {
-            mpi_resize (y, ctx->p->nlimbs);
-            y->nlimbs = ctx->p->nlimbs;
-            ctx->mulm (y, point->y, z, ctx);
+            mpi_set (y, point->y);
+            if (y->nlimbs < ctx->p->nlimbs)
+              {
+                mpi_resize (y, ctx->p->nlimbs);
+                y->nlimbs = ctx->p->nlimbs;
+              }
+            ctx->mulm (y, y, z, ctx);
           }
 
         _gcry_mpi_release (z);
