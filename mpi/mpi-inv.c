@@ -442,7 +442,7 @@ _gcry_mpi_invm (gcry_mpi_t x, gcry_mpi_t a, gcry_mpi_t n)
      allocated limb.  */
   if (!a->nlimbs || !_gcry_mpih_cmp_ui (a->d, a->nlimbs, 0))
     return 0; /* Inverse does not exists.  */
-  if (!mpi_cmp_ui (n, 1))
+  if (!mpi_cmp_ui (n, 1) || !mpi_cmp_ui (n, 0))
     return 0; /* Inverse does not exists.  */
 
   if (mpi_test_bit (n, 0))

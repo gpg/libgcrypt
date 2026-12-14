@@ -226,6 +226,9 @@ _gcry_mpih_cmp_ui (mpi_ptr_t up, mpi_size_t usize, unsigned long v)
   int cmp0;
   mpi_size_t i;
 
+  if (!usize)
+    return (int)mpih_limb_is_zero (v) - 1;
+
   cmp0 = -mpih_ct_limb_less_than (up[0], v);
   cmp0 |= mpih_ct_limb_greater_than (up[0], v);
 

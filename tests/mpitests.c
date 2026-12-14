@@ -842,6 +842,115 @@ test_invm(void)
 }
 
 
+/* Check that a zero represented by an MPI without any allocated limb
+   works as an operand and as a result.  */
+static void
+test_nolimbs (void)
+{
+  gcry_mpi_t z, z2, r, q, five, seven;
+  unsigned char *buf;
+  size_t n;
+
+#define CHECK_UI(m, v) do {                                         \
+    if (gcry_mpi_cmp_ui ((m), (v)))                                 \
+      fail ("test_nolimbs failed at line %d\n", __LINE__);          \
+  } while (0)
+#define NOLIMB() gcry_mpi_new (0)
+
+  five = gcry_mpi_set_ui (NULL, 5);
+  seven = gcry_mpi_set_ui (NULL, 7);
+
+  z = NOLIMB ();
+  z2 = NOLIMB ();
+  if (gcry_mpi_get_nbits (z) || gcry_mpi_test_bit (z, 0)
+      || gcry_mpi_is_neg (z) || gcry_mpi_cmp (z, z2))
+    fail ("test_nolimbs failed at line %d\n", __LINE__);
+  CHECK_UI (z, 0);
+  gcry_mpi_release (z2);
+
+  r = NOLIMB (); gcry_mpi_add (r, z, z); CHECK_UI (r, 0); gcry_mpi_release (r);
+  r = NOLIMB (); gcry_mpi_add (r, z, five); CHECK_UI (r, 5); gcry_mpi_release (r);
+  r = NOLIMB (); gcry_mpi_add_ui (r, z, 5); CHECK_UI (r, 5); gcry_mpi_release (r);
+  r = NOLIMB (); gcry_mpi_sub (r, five, z); CHECK_UI (r, 5); gcry_mpi_release (r);
+  r = NOLIMB (); gcry_mpi_sub_ui (r, z, 5); gcry_mpi_neg (r, r);
+  CHECK_UI (r, 5); gcry_mpi_release (r);
+  r = NOLIMB (); gcry_mpi_mul (r, z, five); CHECK_UI (r, 0); gcry_mpi_release (r);
+  r = NOLIMB (); gcry_mpi_mul (r, five, z); CHECK_UI (r, 0); gcry_mpi_release (r);
+  r = NOLIMB (); gcry_mpi_mul_ui (r, z, 5); CHECK_UI (r, 0); gcry_mpi_release (r);
+  r = NOLIMB (); gcry_mpi_mul_2exp (r, z, 70); CHECK_UI (r, 0); gcry_mpi_release (r);
+  r = NOLIMB (); gcry_mpi_addm (r, z, z, seven); CHECK_UI (r, 0); gcry_mpi_release (r);
+  r = NOLIMB (); gcry_mpi_subm (r, five, z, seven); CHECK_UI (r, 5); gcry_mpi_release (r);
+  r = NOLIMB (); gcry_mpi_mulm (r, z, five, seven); CHECK_UI (r, 0); gcry_mpi_release (r);
+  r = NOLIMB (); gcry_mpi_mod (r, z, seven); CHECK_UI (r, 0); gcry_mpi_release (r);
+  r = NOLIMB (); q = NOLIMB ();
+  gcry_mpi_div (q, r, z, seven, 0); CHECK_UI (q, 0); CHECK_UI (r, 0);
+  gcry_mpi_release (q); gcry_mpi_release (r);
+  r = NOLIMB (); gcry_mpi_powm (r, z, five, seven); CHECK_UI (r, 0); gcry_mpi_release (r);
+  r = NOLIMB (); gcry_mpi_powm (r, five, z, seven); CHECK_UI (r, 1); gcry_mpi_release (r);
+  r = NOLIMB (); gcry_mpi_gcd (r, z, seven); CHECK_UI (r, 7); gcry_mpi_release (r);
+  r = NOLIMB (); gcry_mpi_rshift (r, z, 3); CHECK_UI (r, 0); gcry_mpi_release (r);
+  r = NOLIMB (); gcry_mpi_lshift (r, z, 70); CHECK_UI (r, 0); gcry_mpi_release (r);
+  r = NOLIMB (); gcry_mpi_set (r, z); CHECK_UI (r, 0); gcry_mpi_release (r);
+  r = gcry_mpi_copy (z); CHECK_UI (r, 0);
+  gcry_mpi_set_bit (r, 70); gcry_mpi_rshift (r, r, 70); CHECK_UI (r, 1);
+  gcry_mpi_release (r);
+  r = NOLIMB (); gcry_mpi_clear_bit (r, 3); gcry_mpi_clear_highbit (r, 3);
+  CHECK_UI (r, 0); gcry_mpi_release (r);
+
+  /* No inverse modulo zero.  */
+  r = NOLIMB ();
+  q = gcry_mpi_set_ui (NULL, 6);
+  if (gcry_mpi_invm (r, five, z) || gcry_mpi_invm (r, q, z)
+      || gcry_mpi_invm (r, z, z))
+    fail ("test_nolimbs failed at line %d\n", __LINE__);
+  gcry_mpi_release (q);
+  gcry_mpi_release (r);
+
+  if (gcry_mpi_aprint (GCRYMPI_FMT_USG, &buf, &n, z) || n)
+    fail ("test_nolimbs failed at line %d\n", __LINE__);
+  gcry_free (buf);
+  if (gcry_mpi_aprint (GCRYMPI_FMT_HEX, &buf, NULL, z)
+      || strcmp ((char *)buf, "00"))
+    fail ("test_nolimbs failed at line %d\n", __LINE__);
+  gcry_free (buf);
+
+  /* Moving to secure memory must work for zeros with or without
+     limb space, and keep the value of others.  */
+  r = NOLIMB ();
+  gcry_mpi_set_flag (r, GCRYMPI_FLAG_SECURE);
+  CHECK_UI (r, 0);
+  gcry_mpi_add_ui (r, r, 5);
+  CHECK_UI (r, 5);
+  gcry_mpi_release (r);
+  r = gcry_mpi_new (256);
+  gcry_mpi_set_flag (r, GCRYMPI_FLAG_SECURE);
+  if (!gcry_mpi_get_flag (r, GCRYMPI_FLAG_SECURE))
+    fail ("test_nolimbs failed at line %d\n", __LINE__);
+  CHECK_UI (r, 0);
+  gcry_mpi_release (r);
+  r = gcry_mpi_set_ui (NULL, 5);
+  gcry_mpi_set_flag (r, GCRYMPI_FLAG_SECURE);
+  if (!gcry_mpi_get_flag (r, GCRYMPI_FLAG_SECURE))
+    fail ("test_nolimbs failed at line %d\n", __LINE__);
+  CHECK_UI (r, 5);
+  gcry_mpi_release (r);
+
+  /* A secure zero without limbs as the result of invm.  */
+  r = gcry_mpi_snew (0);
+  if (!gcry_mpi_invm (r, five, seven)
+      || !gcry_mpi_get_flag (r, GCRYMPI_FLAG_SECURE))
+    fail ("test_nolimbs failed at line %d\n", __LINE__);
+  CHECK_UI (r, 3);
+  gcry_mpi_release (r);
+
+#undef NOLIMB
+#undef CHECK_UI
+  gcry_mpi_release (z);
+  gcry_mpi_release (five);
+  gcry_mpi_release (seven);
+}
+
+
 int
 main (int argc, char* argv[])
 {
@@ -867,6 +976,7 @@ main (int argc, char* argv[])
   test_powm ();
   test_addm_subm_mulm ();
   test_invm ();
+  test_nolimbs ();
 
   return !!error_count;
 }

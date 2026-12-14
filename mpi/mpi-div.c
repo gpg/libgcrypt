@@ -75,6 +75,7 @@ _gcry_mpi_fdiv_r_ui( gcry_mpi_t rem, gcry_mpi_t dividend,
 	rlimb = divisor - rlimb;
 
     if( rem ) {
+	RESIZE_IF_NEEDED (rem, 1);
 	rem->d[0] = rlimb;
 	rem->nlimbs = rlimb? 1:0;
     }

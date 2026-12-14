@@ -156,9 +156,10 @@ _gcry_mpi_free_limb_space( mpi_ptr_t a, unsigned int nlimbs)
 void
 _gcry_mpi_assign_limb_space( gcry_mpi_t a, mpi_ptr_t ap, unsigned int nlimbs )
 {
-  int secure = _gcry_is_secure (a->d);
+  /* Without limb space only the flag tells whether A is secure.  */
+  int secure = a->d ? _gcry_is_secure (a->d) : mpi_is_secure (a);
 
-  if (secure && !_gcry_is_secure (ap))
+  if (ap && secure && !_gcry_is_secure (ap))
     {
       mpi_ptr_t sp = mpi_alloc_limb_space (nlimbs, 1);
       MPN_COPY (sp, ap, nlimbs);
@@ -269,11 +270,13 @@ mpi_set_secure( gcry_mpi_t a )
     return;
   a->flags |= GCRYMPI_FLAG_SECURE;
   ap = a->d;
-  if (!a->nlimbs)
+  if (mpi_is_opaque (a))
     {
       gcry_assert (!ap);
       return;
     }
+  if (!ap)
+    return;
   bp = mpi_alloc_limb_space (a->alloced, 1);
   MPN_COPY( bp, ap, a->nlimbs );
   a->d = bp;
