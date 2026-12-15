@@ -495,6 +495,7 @@ _gcry_sha256_transform_amd64_ssse3:
 
 	ret_spec_stop
 	CFI_ENDPROC()
+ELF(.size _gcry_sha256_transform_amd64_ssse3,.-_gcry_sha256_transform_amd64_ssse3;)
 
 
 SECTION_RODATA

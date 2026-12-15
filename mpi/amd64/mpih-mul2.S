@@ -41,6 +41,7 @@
 	TEXT
 	ALIGN(4)
 	GLOBL	C_SYMBOL_NAME(_gcry_mpih_addmul_1)
+ELF(.type C_SYMBOL_NAME(_gcry_mpih_addmul_1),@function)
 C_SYMBOL_NAME(_gcry_mpih_addmul_1:)
 	FUNC_ENTRY()
 	movq	%rdx, %r11
@@ -64,3 +65,4 @@ C_SYMBOL_NAME(_gcry_mpih_addmul_1:)
 
 	movq	%r8, %rax
 	FUNC_EXIT()
+ELF(.size C_SYMBOL_NAME(_gcry_mpih_addmul_1),.-C_SYMBOL_NAME(_gcry_mpih_addmul_1))

@@ -472,6 +472,7 @@ _gcry_sha256_transform_amd64_avx:
 
 	ret_spec_stop
 	CFI_ENDPROC()
+ELF(.size _gcry_sha256_transform_amd64_avx,.-_gcry_sha256_transform_amd64_avx;)
 
 
 SECTION_RODATA

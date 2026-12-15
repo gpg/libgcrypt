@@ -400,6 +400,7 @@ _gcry_sha512_transform_amd64_avx:
 .Lnowork:
 	ret_spec_stop
 	CFI_ENDPROC()
+ELF(.size _gcry_sha512_transform_amd64_avx,.-_gcry_sha512_transform_amd64_avx;)
 
 /*
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;

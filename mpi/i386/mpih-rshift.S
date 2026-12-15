@@ -42,6 +42,7 @@
 .text
 	ALIGN (3)
 	.globl C_SYMBOL_NAME(_gcry_mpih_rshift)
+ELF(.type C_SYMBOL_NAME(_gcry_mpih_rshift),@function)
 C_SYMBOL_NAME(_gcry_mpih_rshift:)
 	CFI_STARTPROC()
 	pushl	%edi
@@ -102,4 +103,5 @@ Lend2:	shrl	%cl,%ebx		/* compute most significant limb */
 	CFI_POP(%edi)
 	ret_spec_stop
 	CFI_ENDPROC()
+ELF(.size C_SYMBOL_NAME(_gcry_mpih_rshift),.-C_SYMBOL_NAME(_gcry_mpih_rshift))
 

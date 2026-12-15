@@ -43,6 +43,7 @@
 	TEXT
 	ALIGN(4)
 	.globl C_SYMBOL_NAME(_gcry_mpih_sub_n)
+ELF(.type C_SYMBOL_NAME(_gcry_mpih_sub_n),@function)
 C_SYMBOL_NAME(_gcry_mpih_sub_n:)
 	FUNC_ENTRY()
 	movl	%ecx, %r9d
@@ -117,3 +118,4 @@ C_SYMBOL_NAME(_gcry_mpih_sub_n:)
 	movl	$0, %eax		/* zero %rax */
 	adcl	%eax, %eax
 	FUNC_EXIT()
+ELF(.size C_SYMBOL_NAME(_gcry_mpih_sub_n),.-C_SYMBOL_NAME(_gcry_mpih_sub_n))

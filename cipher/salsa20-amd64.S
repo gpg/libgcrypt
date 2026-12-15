@@ -87,6 +87,7 @@ _gcry_salsa20_amd64_keysetup:
 .L_keysetupdone:
 	ret_spec_stop
 	CFI_ENDPROC();
+ELF(.size _gcry_salsa20_amd64_keysetup,.-_gcry_salsa20_amd64_keysetup;)
 
 .align 16
 .globl _gcry_salsa20_amd64_ivsetup
@@ -103,6 +104,7 @@ _gcry_salsa20_amd64_ivsetup:
 	movl   %eax,52(%rdi)
 	ret_spec_stop
 	CFI_ENDPROC();
+ELF(.size _gcry_salsa20_amd64_ivsetup,.-_gcry_salsa20_amd64_ivsetup;)
 
 .align 16
 .globl _gcry_salsa20_amd64_encrypt_blocks

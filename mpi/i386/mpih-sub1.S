@@ -44,6 +44,7 @@
 .text
 	ALIGN (3)
 	.globl C_SYMBOL_NAME(_gcry_mpih_sub_n)
+ELF(.type C_SYMBOL_NAME(_gcry_mpih_sub_n),@function)
 C_SYMBOL_NAME(_gcry_mpih_sub_n:)
 	CFI_STARTPROC()
 	pushl %edi
@@ -159,4 +160,5 @@ Loop:	movl	(%esi),%eax
 	CFI_POP(%edi)
 	ret_spec_stop
 	CFI_ENDPROC()
+ELF(.size C_SYMBOL_NAME(_gcry_mpih_sub_n),.-C_SYMBOL_NAME(_gcry_mpih_sub_n))
 

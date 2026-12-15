@@ -42,6 +42,7 @@
 	TEXT
 	ALIGN(4)
 	.globl C_SYMBOL_NAME(_gcry_mpih_lshift)
+ELF(.type C_SYMBOL_NAME(_gcry_mpih_lshift),@function)
 C_SYMBOL_NAME(_gcry_mpih_lshift:)
 	FUNC_ENTRY()
 	/* Note: %xmm6 and %xmm7 not used for WIN64 ABI compatibility. */
@@ -77,3 +78,4 @@ C_SYMBOL_NAME(_gcry_mpih_lshift:)
 .Lende:	psllq	%xmm1, %xmm2
 	movq	%xmm2, (%rdi)
 	FUNC_EXIT()
+ELF(.size C_SYMBOL_NAME(_gcry_mpih_lshift),.-C_SYMBOL_NAME(_gcry_mpih_lshift))

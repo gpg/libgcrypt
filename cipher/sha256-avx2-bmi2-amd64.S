@@ -474,6 +474,7 @@ _gcry_sha256_transform_amd64_avx2:
 .Lnowork:
 	ret_spec_stop
 	CFI_ENDPROC()
+ELF(.size _gcry_sha256_transform_amd64_avx2,.-_gcry_sha256_transform_amd64_avx2)
 
 
 SECTION_RODATA

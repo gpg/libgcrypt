@@ -52,7 +52,8 @@
 	CFI_STARTPROC(); \
 	movl (%esp), %reg; \
 	ret_spec_stop; \
-	CFI_ENDPROC()
+	CFI_ENDPROC(); \
+      .size __gcry_get_pc_thunk_##reg, .-__gcry_get_pc_thunk_##reg
 # define GET_DATA_POINTER(name, reg) \
 	call __gcry_get_pc_thunk_##reg; \
 	addl $_GLOBAL_OFFSET_TABLE_, %reg; \

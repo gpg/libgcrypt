@@ -408,6 +408,7 @@ _gcry_sha512_transform_amd64_ssse3:
 .Lnowork:
 	ret_spec_stop
 	CFI_ENDPROC()
+ELF(.size _gcry_sha512_transform_amd64_ssse3,.-_gcry_sha512_transform_amd64_ssse3;)
 
 /*
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;

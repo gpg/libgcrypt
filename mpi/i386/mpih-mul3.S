@@ -48,6 +48,7 @@
 	TEXT
 	ALIGN (3)
 	GLOBL	C_SYMBOL_NAME(_gcry_mpih_submul_1)
+ELF(.type C_SYMBOL_NAME(_gcry_mpih_submul_1),@function)
 C_SYMBOL_NAME(_gcry_mpih_submul_1:)
 
 	CFI_STARTPROC()
@@ -93,4 +94,7 @@ Loop:
 	CFI_POP(%edi)
 	ret_spec_stop
 	CFI_ENDPROC()
+
+#undef size /* Would be expanded in '.size' directive. */
+ELF(.size C_SYMBOL_NAME(_gcry_mpih_submul_1),.-C_SYMBOL_NAME(_gcry_mpih_submul_1))
 
