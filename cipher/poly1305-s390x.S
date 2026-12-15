@@ -40,6 +40,7 @@ _gcry_poly1305_s390x_blocks1:
 	CFI_STARTPROC();
 
 	stmg %r6, %r14, 6 * 8(%r15);
+	CFI_SAVED_R6_R14();
 
 	lgr POLY_RSTATE, %r2;
 	lgr POLY_RSRC, %r3;
@@ -68,9 +69,12 @@ _gcry_poly1305_s390x_blocks1:
 .Lpoly_done:
 	POLY1305_STORE_STATE();
 
+	CFI_REMEMBER_STATE();
 	lmg %r6, %r14, 6 * 8(%r15);
+	CFI_RESTORE_R6_R14();
 	xgr %r2, %r2;
 	br %r14;
+	CFI_RESTORE_STATE();
 
 .balign 4
 .Lpoly_high0:

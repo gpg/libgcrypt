@@ -37,6 +37,7 @@
 # define CFI_RESTORE_STATE()        .cfi_restore_state
 # define CFI_ADJUST_CFA_OFFSET(off) .cfi_adjust_cfa_offset off
 # define CFI_REL_OFFSET(reg,off)    .cfi_rel_offset reg, off
+# define CFI_DEF_CFA(reg,off)       .cfi_def_cfa reg, off
 # define CFI_DEF_CFA_REGISTER(reg)  .cfi_def_cfa_register reg
 # define CFI_REGISTER(ro,rn)        .cfi_register ro, rn
 # define CFI_RESTORE(reg)           .cfi_restore reg
@@ -79,6 +80,7 @@
 # define CFI_RESTORE_STATE()
 # define CFI_ADJUST_CFA_OFFSET(off)
 # define CFI_REL_OFFSET(reg,off)
+# define CFI_DEF_CFA(reg,off)
 # define CFI_DEF_CFA_REGISTER(reg)
 # define CFI_REGISTER(ro,rn)
 # define CFI_RESTORE(reg)
@@ -86,5 +88,43 @@
 # define CFI_CFA_ON_STACK(rsp_offs,cfa_depth)
 # define CFI_REG_ON_STACK(reg,rsp_offs)
 #endif
+
+/* Rules for registers stored to register save area of caller's frame with
+ * 'stmg %r6, %rN, 6 * 8(%r15)'. */
+#define CFI_SAVED_R6_R7() \
+	CFI_REL_OFFSET(%r6, 6 * 8); \
+	CFI_REL_OFFSET(%r7, 7 * 8)
+#define CFI_SAVED_R6_R8() \
+	CFI_REL_OFFSET(%r6, 6 * 8); \
+	CFI_REL_OFFSET(%r7, 7 * 8); \
+	CFI_REL_OFFSET(%r8, 8 * 8)
+#define CFI_SAVED_R6_R14() \
+	CFI_REL_OFFSET(%r6, 6 * 8); \
+	CFI_REL_OFFSET(%r7, 7 * 8); \
+	CFI_REL_OFFSET(%r8, 8 * 8); \
+	CFI_REL_OFFSET(%r9, 9 * 8); \
+	CFI_REL_OFFSET(%r10, 10 * 8); \
+	CFI_REL_OFFSET(%r11, 11 * 8); \
+	CFI_REL_OFFSET(%r12, 12 * 8); \
+	CFI_REL_OFFSET(%r13, 13 * 8); \
+	CFI_REL_OFFSET(%r14, 14 * 8)
+
+#define CFI_RESTORE_R6_R7() \
+	CFI_RESTORE(%r6); \
+	CFI_RESTORE(%r7)
+#define CFI_RESTORE_R6_R8() \
+	CFI_RESTORE(%r6); \
+	CFI_RESTORE(%r7); \
+	CFI_RESTORE(%r8)
+#define CFI_RESTORE_R6_R14() \
+	CFI_RESTORE(%r6); \
+	CFI_RESTORE(%r7); \
+	CFI_RESTORE(%r8); \
+	CFI_RESTORE(%r9); \
+	CFI_RESTORE(%r10); \
+	CFI_RESTORE(%r11); \
+	CFI_RESTORE(%r12); \
+	CFI_RESTORE(%r13); \
+	CFI_RESTORE(%r14)
 
 #endif /* GCRY_ASM_COMMON_AMD64_H */

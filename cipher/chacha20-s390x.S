@@ -187,17 +187,20 @@ ELF(.size _gcry_chacha20_s390x_vx_constants,.-_gcry_chacha20_s390x_vx_constants;
 
 #define CLEAR(x,...) vzero x;
 
-#define START_STACK(last_r) \
+#define START_STACK(last_regno) \
 	lgr %r0, %r15; \
 	lghi %r1, ~15; \
-	stmg %r6, last_r, 6 * 8(%r15); \
+	stmg %r6, %r##last_regno, 6 * 8(%r15); \
+	CFI_SAVED_R6_R##last_regno(); \
 	aghi %r0, -STACK_MAX; \
 	ngr %r0, %r1; \
 	lgr %r1, %r15; \
 	CFI_DEF_CFA_REGISTER(1); \
+	CFI_REGISTER(DW_REGNO_SP, 1); \
 	lgr %r15, %r0; \
 	stg %r1, 0(%r15); \
 	CFI_CFA_ON_STACK(0, 0); \
+	CFI_REG_ON_STACK(DW_REGNO_SP, 0); \
 	std %f8, STACK_F8(%r15); \
 	std %f9, STACK_F9(%r15); \
 	std %f10, STACK_F10(%r15); \
@@ -207,7 +210,7 @@ ELF(.size _gcry_chacha20_s390x_vx_constants,.-_gcry_chacha20_s390x_vx_constants;
 	std %f14, STACK_F14(%r15); \
 	std %f15, STACK_F15(%r15);
 
-#define END_STACK(last_r) \
+#define END_STACK(last_regno) \
 	lg %r1, 0(%r15); \
 	ld %f8, STACK_F8(%r15); \
 	ld %f9, STACK_F9(%r15); \
@@ -217,9 +220,11 @@ ELF(.size _gcry_chacha20_s390x_vx_constants,.-_gcry_chacha20_s390x_vx_constants;
 	ld %f13, STACK_F13(%r15); \
 	ld %f14, STACK_F14(%r15); \
 	ld %f15, STACK_F15(%r15); \
-	lmg %r6, last_r, 6 * 8(%r1); \
+	lmg %r6, %r##last_regno, 6 * 8(%r1); \
+	CFI_RESTORE_R6_R##last_regno(); \
 	lgr %r15, %r1; \
-	CFI_DEF_CFA_REGISTER(DW_REGNO_SP);
+	CFI_DEF_CFA(DW_REGNO_SP, 160); \
+	CFI_RESTORE(DW_REGNO_SP);
 
 #define PLUS(dst,src) \
 	vaf dst, dst, src;
@@ -321,7 +326,7 @@ _gcry_chacha20_s390x_vx_blocks4_2_1:
 	 */
 	CFI_STARTPROC();
 
-	START_STACK(%r7);
+	START_STACK(7);
 	lgr NBLKS, %r5;
 
 	/* Load constants. */
@@ -548,7 +553,7 @@ _gcry_chacha20_s390x_vx_blocks4_2_1:
 	DST_8(CLEAR, 2, _);
 	DST_8(CLEAR, 3, _);
 
-	END_STACK(%r7);
+	END_STACK(7);
 	xgr %r2, %r2;
 	br %r14;
 	CFI_ENDPROC();
@@ -574,7 +579,7 @@ _gcry_chacha20_poly1305_s390x_vx_blocks4_2_1:
 	 */
 	CFI_STARTPROC();
 
-	START_STACK(%r14);
+	START_STACK(14);
 	lgr NBLKS, %r5;
 
 	/* Load constants. */
@@ -910,7 +915,7 @@ _gcry_chacha20_poly1305_s390x_vx_blocks4_2_1:
 	DST_8(CLEAR, 2, _);
 	DST_8(CLEAR, 3, _);
 
-	END_STACK(%r14);
+	END_STACK(14);
 	xgr %r2, %r2;
 	br %r14;
 	CFI_ENDPROC();
@@ -1027,7 +1032,7 @@ _gcry_chacha20_s390x_vx_blocks8:
 	 */
 	CFI_STARTPROC();
 
-	START_STACK(%r8);
+	START_STACK(8);
 	lgr NBLKS, %r5;
 
 	larl %r7, .Lconsts;
@@ -1221,7 +1226,7 @@ _gcry_chacha20_s390x_vx_blocks8:
 	vstm Y0, Y15, STACK_Y0_Y15(%r15);
 	vstm Y0, Y3, STACK_CTR(%r15);
 
-	END_STACK(%r8);
+	END_STACK(8);
 	xgr %r2, %r2;
 	br %r14;
 	CFI_ENDPROC();
@@ -1247,7 +1252,7 @@ _gcry_chacha20_poly1305_s390x_vx_blocks8:
 	 */
 	CFI_STARTPROC();
 
-	START_STACK(%r14);
+	START_STACK(14);
 
 	/* Store parameters to stack. */
 	stmg %r2, %r6, STACK_INPUT(%r15);
@@ -1506,7 +1511,7 @@ _gcry_chacha20_poly1305_s390x_vx_blocks8:
 	vstm Y0, Y15, STACK_Y0_Y15(%r15);
 	vstm Y0, Y3, STACK_CTR(%r15);
 
-	END_STACK(%r14);
+	END_STACK(14);
 	xgr %r2, %r2;
 	br %r14;
 	CFI_ENDPROC();
