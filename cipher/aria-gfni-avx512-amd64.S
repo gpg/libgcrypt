@@ -586,7 +586,7 @@ SECTION_RODATA
 /* 1-block diffusion layer: first input byte from S1, S2, X1, X2 outputs,
  * then second input byte from S1, S2, X1, X2 outputs.  Odd rounds use
  * same tables with S and X outputs swapped. */
-Lshuf_even_odd_blk1:
+.Lshuf_even_odd_blk1:
 	.byte 0x06, 0x02, 0x06, 0x0a, 0x02, 0x0a, 0x02, 0x06
 	.byte 0x0a, 0x06, 0x02, 0x02, 0x02, 0x06, 0x0e, 0x02
 	.byte 0x03, 0x07, 0x0b, 0x07, 0x0b, 0x03, 0x07, 0x03
@@ -1022,14 +1022,14 @@ ELF(.size _gcry_aria_gfni_avx512_ctr_crypt_blk64,
 	vpbroadcastq .Ltf_inv_bitmatrix rRIP, RINV;		\
 	vpbroadcastq .Ltf_x2_bitmatrix rRIP, RX2;		\
 	vpbroadcastq .Ltf_id_bitmatrix rRIP, RID;		\
-	vmovdqa64 Lshuf_even_odd_blk1 + 0 * 16 rRIP, SHUF_EVEN_0;	\
-	vmovdqa64 Lshuf_even_odd_blk1 + 1 * 16 rRIP, SHUF_EVEN_1;	\
-	vmovdqa64 Lshuf_even_odd_blk1 + 2 * 16 rRIP, SHUF_EVEN_2;	\
-	vmovdqa64 Lshuf_even_odd_blk1 + 3 * 16 rRIP, SHUF_EVEN_3;	\
-	vmovdqa64 Lshuf_even_odd_blk1 + 4 * 16 rRIP, SHUF_EVEN_4;	\
-	vmovdqa64 Lshuf_even_odd_blk1 + 5 * 16 rRIP, SHUF_EVEN_5;	\
-	vmovdqa64 Lshuf_even_odd_blk1 + 6 * 16 rRIP, SHUF_EVEN_6;	\
-	vmovdqa64 Lshuf_even_odd_blk1 + 7 * 16 rRIP, SHUF_EVEN_7;
+	vmovdqa64 .Lshuf_even_odd_blk1 + 0 * 16 rRIP, SHUF_EVEN_0;	\
+	vmovdqa64 .Lshuf_even_odd_blk1 + 1 * 16 rRIP, SHUF_EVEN_1;	\
+	vmovdqa64 .Lshuf_even_odd_blk1 + 2 * 16 rRIP, SHUF_EVEN_2;	\
+	vmovdqa64 .Lshuf_even_odd_blk1 + 3 * 16 rRIP, SHUF_EVEN_3;	\
+	vmovdqa64 .Lshuf_even_odd_blk1 + 4 * 16 rRIP, SHUF_EVEN_4;	\
+	vmovdqa64 .Lshuf_even_odd_blk1 + 5 * 16 rRIP, SHUF_EVEN_5;	\
+	vmovdqa64 .Lshuf_even_odd_blk1 + 6 * 16 rRIP, SHUF_EVEN_6;	\
+	vmovdqa64 .Lshuf_even_odd_blk1 + 7 * 16 rRIP, SHUF_EVEN_7;
 
 #define clear_blk1_consts() \
 	clear_vec4(%ymm16, %ymm17, %ymm18, %ymm19); \
