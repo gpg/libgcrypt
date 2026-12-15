@@ -422,8 +422,12 @@ do_poly1305_init:
 #
 .global gcry_poly1305_p10le_4blocks
 .align 5
+.type gcry_poly1305_p10le_4blocks,@function
 gcry_poly1305_p10le_4blocks:
-_gcry_poly1305_p10le_4blocks:
+0:	addis	2, 12, .TOC.-0b@ha
+	addi	2, 2, .TOC.-0b@l
+	.localentry	gcry_poly1305_p10le_4blocks, .-gcry_poly1305_p10le_4blocks
+
 	cmpdi	5, 128
 	blt	Out_no_poly1305
 
@@ -880,6 +884,7 @@ Out_loop:
 Out_no_poly1305:
 	li	3, 0
 	blr
+.size gcry_poly1305_p10le_4blocks,.-gcry_poly1305_p10le_4blocks
 
 .section .rodata
 .align 5

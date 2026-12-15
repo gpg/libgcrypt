@@ -491,7 +491,12 @@
 #
 .global _gcry_chacha20_p10le_8x
 .align 5
+.type _gcry_chacha20_p10le_8x,@function
 _gcry_chacha20_p10le_8x:
+0:	addis	2, 12, .TOC.-0b@ha
+	addi	2, 2, .TOC.-0b@l
+	.localentry	_gcry_chacha20_p10le_8x, .-_gcry_chacha20_p10le_8x
+
 	cmpdi	6, 512
 	blt	Out_no_chacha
 
@@ -891,6 +896,7 @@ Out_loop:
 Out_no_chacha:
 	li	3, 0
 	blr
+.size _gcry_chacha20_p10le_8x,.-_gcry_chacha20_p10le_8x
 
 .section .rodata
 .align 4
