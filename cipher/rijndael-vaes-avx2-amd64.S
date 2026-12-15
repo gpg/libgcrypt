@@ -3256,7 +3256,7 @@ _gcry_vaes_avx2_ecb_crypt_amd64:
 .align 8
 .Lecb_blk8:
 	cmpq $8, %r8;
-	jmp .Lecb_blk4;
+	jb .Lecb_blk4;
 
 	leaq -8(%r8), %r8;
 

@@ -2177,7 +2177,7 @@ _gcry_vaes_avx512_ecb_crypt_amd64:
 .align 16
 .Lecb_blk16:
 	cmpq $16, %r8;
-	jmp .Lecb_crypt_tail;
+	jb .Lecb_crypt_tail;
 
 	leaq -16(%r8), %r8;
 
