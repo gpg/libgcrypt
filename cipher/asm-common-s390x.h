@@ -45,6 +45,14 @@
 /* CFA expressions are used for pointing CFA and registers to
  * SP relative offsets. */
 # define DW_REGNO_SP 15
+# define DW_REGNO_F8 24
+# define DW_REGNO_F10 25
+# define DW_REGNO_F12 26
+# define DW_REGNO_F14 27
+# define DW_REGNO_F9 28
+# define DW_REGNO_F11 29
+# define DW_REGNO_F13 30
+# define DW_REGNO_F15 31
 
 /* Fixed length encoding used for integers for now. */
 # define DW_SLEB128_7BIT(value) \

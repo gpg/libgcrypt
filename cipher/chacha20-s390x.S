@@ -202,24 +202,40 @@ ELF(.size _gcry_chacha20_s390x_vx_constants,.-_gcry_chacha20_s390x_vx_constants;
 	CFI_CFA_ON_STACK(0, 0); \
 	CFI_REG_ON_STACK(DW_REGNO_SP, 0); \
 	std %f8, STACK_F8(%r15); \
+	CFI_REG_ON_STACK(DW_REGNO_F8, STACK_F8); \
 	std %f9, STACK_F9(%r15); \
+	CFI_REG_ON_STACK(DW_REGNO_F9, STACK_F9); \
 	std %f10, STACK_F10(%r15); \
+	CFI_REG_ON_STACK(DW_REGNO_F10, STACK_F10); \
 	std %f11, STACK_F11(%r15); \
+	CFI_REG_ON_STACK(DW_REGNO_F11, STACK_F11); \
 	std %f12, STACK_F12(%r15); \
+	CFI_REG_ON_STACK(DW_REGNO_F12, STACK_F12); \
 	std %f13, STACK_F13(%r15); \
+	CFI_REG_ON_STACK(DW_REGNO_F13, STACK_F13); \
 	std %f14, STACK_F14(%r15); \
-	std %f15, STACK_F15(%r15);
+	CFI_REG_ON_STACK(DW_REGNO_F14, STACK_F14); \
+	std %f15, STACK_F15(%r15); \
+	CFI_REG_ON_STACK(DW_REGNO_F15, STACK_F15);
 
 #define END_STACK(last_regno) \
 	lg %r1, 0(%r15); \
 	ld %f8, STACK_F8(%r15); \
+	CFI_RESTORE(DW_REGNO_F8); \
 	ld %f9, STACK_F9(%r15); \
+	CFI_RESTORE(DW_REGNO_F9); \
 	ld %f10, STACK_F10(%r15); \
+	CFI_RESTORE(DW_REGNO_F10); \
 	ld %f11, STACK_F11(%r15); \
+	CFI_RESTORE(DW_REGNO_F11); \
 	ld %f12, STACK_F12(%r15); \
+	CFI_RESTORE(DW_REGNO_F12); \
 	ld %f13, STACK_F13(%r15); \
+	CFI_RESTORE(DW_REGNO_F13); \
 	ld %f14, STACK_F14(%r15); \
+	CFI_RESTORE(DW_REGNO_F14); \
 	ld %f15, STACK_F15(%r15); \
+	CFI_RESTORE(DW_REGNO_F15); \
 	lmg %r6, %r##last_regno, 6 * 8(%r1); \
 	CFI_RESTORE_R6_R##last_regno(); \
 	lgr %r15, %r1; \
