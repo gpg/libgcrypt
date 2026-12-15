@@ -99,7 +99,7 @@
 	    DW_SLEB128_28BIT(rsp_offs), \
 	  0x06, /* DW_OP_deref */ \
 	  0x23, /* DW_OP_plus_constu */ \
-	    DW_SLEB128_28BIT((cfa_depth)+8)
+	    DW_SLEB128_28BIT(cfa_depth)
 
 # define CFI_REG_ON_STACK(regno,rsp_offs) \
 	.cfi_escape \
