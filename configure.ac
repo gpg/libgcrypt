@@ -2734,7 +2734,7 @@ AC_CACHE_CHECK([whether GCC inline assembler supports zSeries vector instruction
 	    AC_LINK_IFELSE([AC_LANG_PROGRAM(
 	    [[void testfunc(void)
 	      {
-		asm volatile (".machine \"z13+vx\"\n\t"
+		asm volatile (".machine \"z13\"\n\t"
 			      "vx %%v0, %%v1, %%v31\n\t"
 			      "verllf %%v11, %%v11, (16)(0)\n\t"
 			      :

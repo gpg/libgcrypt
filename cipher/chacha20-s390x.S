@@ -25,7 +25,7 @@
 #include "asm-common-s390x.h"
 #include "asm-poly1305-s390x.h"
 
-.machine "z13+vx"
+.machine "z13"
 
 .section .rodata
 
