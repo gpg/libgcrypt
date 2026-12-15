@@ -434,15 +434,6 @@ _gcry_chacha20_s390x_vx_blocks4_2_1:
 
 	clgijhe NBLKS, 4, .Lloop4;
 
-	CLEAR(C0);
-	CLEAR(C1);
-	CLEAR(C2);
-	CLEAR(C3);
-	CLEAR(D0);
-	CLEAR(D1);
-	CLEAR(D2);
-	CLEAR(D3);
-
 .balign 4
 .Lloop2:
 	clgijl NBLKS, 2, .Lloop1;
@@ -502,11 +493,6 @@ _gcry_chacha20_s390x_vx_blocks4_2_1:
 
 	clgijhe NBLKS, 2, .Lloop2;
 
-	CLEAR(B0);
-	CLEAR(B1);
-	CLEAR(B2);
-	CLEAR(B3);
-
 .balign 4
 .Lloop1:
 	clgijl NBLKS, 1, .Ldone;
@@ -556,21 +542,10 @@ _gcry_chacha20_s390x_vx_blocks4_2_1:
 	vst S3, (48)(INPUT);
 
 	/* Clear the used vector registers. */
-	CLEAR(A0);
-	CLEAR(A1);
-	CLEAR(A2);
-	CLEAR(A3);
-	CLEAR(IO0);
-	CLEAR(IO1);
-	CLEAR(IO2);
-	CLEAR(IO3);
-	CLEAR(IO4);
-	CLEAR(IO5);
-	CLEAR(IO6);
-	CLEAR(IO7);
-	CLEAR(TMP0);
-	CLEAR(TMP1);
-	CLEAR(TMP2);
+	DST_8(CLEAR, 0, _);
+	DST_8(CLEAR, 1, _);
+	DST_8(CLEAR, 2, _);
+	DST_8(CLEAR, 3, _);
 
 	END_STACK(%r7);
 	xgr %r2, %r2;
@@ -770,15 +745,6 @@ _gcry_chacha20_poly1305_s390x_vx_blocks4_2_1:
 
 	clgijhe NBLKS, 4, .Lloop4_poly;
 
-	CLEAR(C0);
-	CLEAR(C1);
-	CLEAR(C2);
-	CLEAR(C3);
-	CLEAR(D0);
-	CLEAR(D1);
-	CLEAR(D2);
-	CLEAR(D3);
-
 .balign 4
 .Lloop2_poly:
 	clgijl NBLKS, 2, .Lloop1_poly;
@@ -860,11 +826,6 @@ _gcry_chacha20_poly1305_s390x_vx_blocks4_2_1:
 
 	clgijhe NBLKS, 2, .Lloop2_poly;
 
-	CLEAR(B0);
-	CLEAR(B1);
-	CLEAR(B2);
-	CLEAR(B3);
-
 .balign 4
 .Lloop1_poly:
 	clgijl NBLKS, 1, .Ldone_poly;
@@ -943,21 +904,10 @@ _gcry_chacha20_poly1305_s390x_vx_blocks4_2_1:
 	vst S3, (48)(INPUT);
 
 	/* Clear the used vector registers. */
-	CLEAR(A0);
-	CLEAR(A1);
-	CLEAR(A2);
-	CLEAR(A3);
-	CLEAR(IO0);
-	CLEAR(IO1);
-	CLEAR(IO2);
-	CLEAR(IO3);
-	CLEAR(IO4);
-	CLEAR(IO5);
-	CLEAR(IO6);
-	CLEAR(IO7);
-	CLEAR(TMP0);
-	CLEAR(TMP1);
-	CLEAR(TMP2);
+	DST_8(CLEAR, 0, _);
+	DST_8(CLEAR, 1, _);
+	DST_8(CLEAR, 2, _);
+	DST_8(CLEAR, 3, _);
 
 	END_STACK(%r14);
 	xgr %r2, %r2;
@@ -1267,8 +1217,8 @@ _gcry_chacha20_s390x_vx_blocks8:
 	DST_8(CLEAR, 3, _);
 
 	/* Clear sensitive data in stack. */
-	vlm Y0, Y15, STACK_Y0_Y15(%r15);
-	vlm Y0, Y3, STACK_CTR(%r15);
+	vstm Y0, Y15, STACK_Y0_Y15(%r15);
+	vstm Y0, Y3, STACK_CTR(%r15);
 
 	END_STACK(%r8);
 	xgr %r2, %r2;
@@ -1552,8 +1502,8 @@ _gcry_chacha20_poly1305_s390x_vx_blocks8:
 	DST_8(CLEAR, 3, _);
 
 	/* Clear sensitive data in stack. */
-	vlm Y0, Y15, STACK_Y0_Y15(%r15);
-	vlm Y0, Y3, STACK_CTR(%r15);
+	vstm Y0, Y15, STACK_Y0_Y15(%r15);
+	vstm Y0, Y3, STACK_CTR(%r15);
 
 	END_STACK(%r14);
 	xgr %r2, %r2;
