@@ -142,22 +142,38 @@
 #define VPUSH_ABI \
 	stp d8, d9, [sp, #-16]!; \
 	CFI_ADJUST_CFA_OFFSET(16); \
+	CFI_REL_OFFSET(d8, 0); \
+	CFI_REL_OFFSET(d9, 8); \
 	stp d10, d11, [sp, #-16]!; \
 	CFI_ADJUST_CFA_OFFSET(16); \
+	CFI_REL_OFFSET(d10, 0); \
+	CFI_REL_OFFSET(d11, 8); \
 	stp d12, d13, [sp, #-16]!; \
 	CFI_ADJUST_CFA_OFFSET(16); \
+	CFI_REL_OFFSET(d12, 0); \
+	CFI_REL_OFFSET(d13, 8); \
 	stp d14, d15, [sp, #-16]!; \
-	CFI_ADJUST_CFA_OFFSET(16);
+	CFI_ADJUST_CFA_OFFSET(16); \
+	CFI_REL_OFFSET(d14, 0); \
+	CFI_REL_OFFSET(d15, 8);
 
 #define VPOP_ABI \
 	ldp d14, d15, [sp], #16; \
 	CFI_ADJUST_CFA_OFFSET(-16); \
+	CFI_RESTORE(d14); \
+	CFI_RESTORE(d15); \
 	ldp d12, d13, [sp], #16; \
 	CFI_ADJUST_CFA_OFFSET(-16); \
+	CFI_RESTORE(d12); \
+	CFI_RESTORE(d13); \
 	ldp d10, d11, [sp], #16; \
 	CFI_ADJUST_CFA_OFFSET(-16); \
+	CFI_RESTORE(d10); \
+	CFI_RESTORE(d11); \
 	ldp d8, d9, [sp], #16; \
-	CFI_ADJUST_CFA_OFFSET(-16);
+	CFI_ADJUST_CFA_OFFSET(-16); \
+	CFI_RESTORE(d8); \
+	CFI_RESTORE(d9);
 
 #if (AARCH64_BTI_PROPERTY_FLAG | AARCH64_PAC_PROPERTY_FLAG)
 /* Generate PAC/BTI property for all assembly files including this header.

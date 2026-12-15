@@ -55,6 +55,39 @@
 
 /* AES macros */
 
+/* CFI for callee saved registers stored with 'st1' to stack, 64 byte areas
+ * at SP + 0 and SP + 64. Only low 64 bits of V8-V15 are callee saved. */
+#define CFI_SAVED_V8_V11() \
+	CFI_REL_OFFSET(d8, 0 * 16); \
+	CFI_REL_OFFSET(d9, 1 * 16); \
+	CFI_REL_OFFSET(d10, 2 * 16); \
+	CFI_REL_OFFSET(d11, 3 * 16)
+#define CFI_SAVED_V12_V15() \
+	CFI_REL_OFFSET(d12, 64 + 0 * 16); \
+	CFI_REL_OFFSET(d13, 64 + 1 * 16); \
+	CFI_REL_OFFSET(d14, 64 + 2 * 16); \
+	CFI_REL_OFFSET(d15, 64 + 3 * 16)
+#define CFI_SAVED_V9_V12() \
+	CFI_REL_OFFSET(d9, 64 + 0 * 16); \
+	CFI_REL_OFFSET(d10, 64 + 1 * 16); \
+	CFI_REL_OFFSET(d11, 64 + 2 * 16); \
+	CFI_REL_OFFSET(d12, 64 + 3 * 16)
+#define CFI_RESTORE_V8_V11() \
+	CFI_RESTORE(d8); \
+	CFI_RESTORE(d9); \
+	CFI_RESTORE(d10); \
+	CFI_RESTORE(d11)
+#define CFI_RESTORE_V12_V15() \
+	CFI_RESTORE(d12); \
+	CFI_RESTORE(d13); \
+	CFI_RESTORE(d14); \
+	CFI_RESTORE(d15)
+#define CFI_RESTORE_V9_V12() \
+	CFI_RESTORE(d9); \
+	CFI_RESTORE(d10); \
+	CFI_RESTORE(d11); \
+	CFI_RESTORE(d12)
+
 #define aes_preload_keys(keysched, nrounds) \
 	cmp nrounds, #12; \
 	ld1 {vk0.16b-vk3.16b}, [keysched], #64; \
@@ -630,6 +663,7 @@ _gcry_aes_cbc_dec_armv8_ce:
     b.lo .Lcbc_dec_done4_##bits; \
     \
     st1 {v8.16b-v11.16b}, [sp]; /* store callee saved registers */ \
+    CFI_SAVED_V8_V11(); \
     \
   .Lcbc_dec_loop4_##bits: \
     do_aes_4_part2_##bits(d, imc, v8, v9, v10, v11, v0, v1, v2, v3, v4, v5, v6, v7); \
@@ -648,6 +682,7 @@ _gcry_aes_cbc_dec_armv8_ce:
     b.hs .Lcbc_dec_loop4_##bits; \
     \
     ld1 {v8.16b-v11.16b}, [sp]; /* restore callee saved registers */ \
+    CFI_RESTORE_V8_V11(); \
     \
   .Lcbc_dec_done4_##bits: \
     do_aes_4_part2_##bits(d, imc, v0, v1, v2, v3, v0, v1, v2, v3, v4, v5, v6, v7); \
@@ -749,6 +784,10 @@ _gcry_aes_ctr_enc_armv8_ce:
     b.lo .Lctr_enc_loop_entry_##bits; \
     \
     st1 {v8.16b-v11.16b}, [sp]; /* store callee saved registers */ \
+    CFI_SAVED_V8_V11(); \
+    st1 {v12.16b-v15.16b}, [x8]; /* store callee saved registers */ \
+    CFI_SAVED_V12_V15(); \
+    CFI_REMEMBER_STATE(); \
     \
     adds x9, x9, x10; \
     add v9.16b, v16.16b, v16.16b; /* 2 */ \
@@ -771,8 +810,6 @@ _gcry_aes_ctr_enc_armv8_ce:
     cmp x4, #4; \
     do_aes_4_part1(e, mc, v1, v2, v3, v4, vk0); \
     b.lo .Lctr_enc_done4_##bits; \
-    \
-    st1 {v12.16b-v15.16b}, [x8]; /* store callee saved registers */ \
     \
   .Lctr_enc_loop4_##bits: \
     eor v5.16b, v5.16b, vklast.16b; \
@@ -800,6 +837,7 @@ _gcry_aes_ctr_enc_armv8_ce:
     b.hs .Lctr_enc_loop4_##bits; \
     \
     ld1 {v12.16b-v15.16b}, [x8]; /* restore callee saved registers */ \
+    CFI_RESTORE_V12_V15(); \
     \
   .Lctr_enc_done4_##bits: \
     eor v5.16b, v5.16b, vklast.16b; \
@@ -812,6 +850,7 @@ _gcry_aes_ctr_enc_armv8_ce:
     \
     CLEAR_REG(v4); \
     ld1 {v8.16b-v11.16b}, [sp]; /* restore callee saved registers */ \
+    CFI_RESTORE_V8_V11(); \
     CLEAR_REG(v5); \
     CLEAR_REG(v6); \
     CLEAR_REG(v7); \
@@ -839,6 +878,7 @@ _gcry_aes_ctr_enc_armv8_ce:
     cbnz x4, .Lctr_enc_loop_##bits; \
     b .Lctr_enc_done; \
     \
+    CFI_RESTORE_STATE(); \
   .Lctr_enc_carry4_##bits: \
     \
     /* 16-bit addition */ \
@@ -856,7 +896,9 @@ _gcry_aes_ctr_enc_armv8_ce:
     rev16 v0.16b, v0.16b; /* le->be */ \
     \
     cbz x7, .Lctr_enc_loop4_##bits##_carry_done; \
-    b .Lctr_enc_entry4_##bits##_carry_done;
+    b .Lctr_enc_entry4_##bits##_carry_done; \
+    CFI_RESTORE_V8_V11(); \
+    CFI_RESTORE_V12_V15();
 
   CTR_ENC(128)
   CTR_ENC(192)
@@ -930,6 +972,7 @@ _gcry_aes_ctr32le_enc_armv8_ce:
     b.lo .Lctr32le_enc_loop_##bits; \
     \
     st1 {v8.16b-v11.16b}, [sp]; /* store callee saved registers */ \
+    CFI_SAVED_V8_V11(); \
     add v9.4s, v16.4s, v16.4s; /* 2 */ \
     cmp x4, #8; \
     add v10.4s, v9.4s, v16.4s; /* 3 */ \
@@ -948,6 +991,7 @@ _gcry_aes_ctr32le_enc_armv8_ce:
     b.lo .Lctr32le_enc_done4_##bits; \
     \
     st1 {v12.16b-v15.16b}, [x8]; /* store callee saved registers */ \
+    CFI_SAVED_V12_V15(); \
     \
   .Lctr32le_enc_loop4_##bits: \
     eor v5.16b, v5.16b, vklast.16b; \
@@ -972,6 +1016,7 @@ _gcry_aes_ctr32le_enc_armv8_ce:
     b.hs .Lctr32le_enc_loop4_##bits; \
     \
     ld1 {v12.16b-v15.16b}, [x8]; /* restore callee saved registers */ \
+    CFI_RESTORE_V12_V15(); \
     \
   .Lctr32le_enc_done4_##bits: \
     eor v5.16b, v5.16b, vklast.16b; \
@@ -984,6 +1029,7 @@ _gcry_aes_ctr32le_enc_armv8_ce:
     CLEAR_REG(v3); \
     CLEAR_REG(v4); \
     ld1 {v8.16b-v11.16b}, [sp]; /* restore callee saved registers */ \
+    CFI_RESTORE_V8_V11(); \
     CLEAR_REG(v5); \
     CLEAR_REG(v6); \
     CLEAR_REG(v7); \
@@ -1166,6 +1212,7 @@ _gcry_aes_cfb_dec_armv8_ce:
     b.lo .Lcfb_dec_done4_##bits; \
     \
     st1 {v8.16b-v11.16b}, [sp]; /* store callee saved registers */ \
+    CFI_SAVED_V8_V11(); \
     \
   .Lcfb_dec_loop4_##bits: \
     do_aes_4_part2_##bits(e, mc, v8, v9, v10, v11, v1, v2, v3, v4, v6, v7, v16, v5); \
@@ -1185,6 +1232,7 @@ _gcry_aes_cfb_dec_armv8_ce:
     b.hs .Lcfb_dec_loop4_##bits; \
     \
     ld1 {v8.16b-v11.16b}, [sp]; /* restore callee saved registers */ \
+    CFI_RESTORE_V8_V11(); \
     \
   .Lcfb_dec_done4_##bits: \
     do_aes_4_part2_##bits(e, mc, v1, v2, v3, v4, v1, v2, v3, v4, v6, v7, v16, v5); \
@@ -1277,6 +1325,7 @@ _gcry_aes_ocb_enc_armv8_ce:
   aes_preload_keys(x0, w7);
 
   st1 {v8.16b-v11.16b}, [sp]; /* store callee saved registers */
+  CFI_SAVED_V8_V11();
 
   eor v0.16b, v0.16b, vk0.16b; /* offset ^ first key */
   eor v9.16b, vk0.16b, vklast.16b; /* first key ^ last key */
@@ -1358,6 +1407,7 @@ _gcry_aes_ocb_enc_armv8_ce:
     mov x15, #4; \
     \
     st1 {v12.16b-v15.16b}, [x16]; /* store callee saved registers */ \
+    CFI_SAVED_V12_V15(); \
     \
     /* Offset_i = Offset_{i-1} xor L_{ntz(i)} */ \
     /* Checksum_i = Checksum_{i-1} xor P_i  */ \
@@ -1444,6 +1494,7 @@ _gcry_aes_ocb_enc_armv8_ce:
     CLEAR_REG(v3); \
     CLEAR_REG(v4); \
     ld1 {v12.16b-v15.16b}, [x16]; /* restore callee saved registers */ \
+    CFI_RESTORE_V12_V15(); \
     sub x13, x13, x15; \
     sub x6, x6, x15; \
     CLEAR_REG(v5); \
@@ -1467,6 +1518,7 @@ _gcry_aes_ocb_enc_armv8_ce:
   eor v0.16b, v0.16b, vk0.16b; /* restore offset */
 
   ld1 {v8.16b-v11.16b}, [sp]; /* restore callee saved registers */
+  CFI_RESTORE_V8_V11();
   aes_clear_keys(w7)
 
   st1 {v16.16b}, [x4] /* store checksum */
@@ -1527,6 +1579,7 @@ _gcry_aes_ocb_dec_armv8_ce:
   aes_preload_keys(x0, w7);
 
   st1 {v8.16b-v11.16b}, [sp]; /* store callee saved registers */
+  CFI_SAVED_V8_V11();
 
   eor v0.16b, v0.16b, vk0.16b; /* offset ^ first key */
   eor v9.16b, vk0.16b, vklast.16b; /* first key ^ last key */
@@ -1548,6 +1601,7 @@ _gcry_aes_ocb_dec_armv8_ce:
   eor v0.16b, v0.16b, vk0.16b; /* restore offset */
 
   ld1 {v8.16b-v11.16b}, [sp]; /* restore callee saved registers */
+  CFI_RESTORE_V8_V11();
   aes_clear_keys(w7)
 
   st1 {v16.16b}, [x4] /* store checksum */
@@ -1765,6 +1819,7 @@ _gcry_aes_xts_enc_armv8_ce:
     b.lo .Lxts_##ed##cry_loop_##bits; \
     \
     st1 {v8.16b}, [sp]; /* store callee saved registers */ \
+    CFI_REL_OFFSET(d8, 0); \
     ext v4.16b, v0.16b, v0.16b, #8; \
     mov v8.16b, v0.16b; \
     \
@@ -1804,6 +1859,7 @@ _gcry_aes_xts_enc_armv8_ce:
     b.lo .Lxts_##ed##cry_done4_##bits; \
     \
     st1 {v9.16b-v12.16b}, [x16]; /* store callee saved registers */ \
+    CFI_SAVED_V9_V12(); \
     \
   .Lxts_##ed##cry_loop4_##bits: \
     eor v8.16b, v8.16b, vklast.16b; \
@@ -1854,6 +1910,7 @@ _gcry_aes_xts_enc_armv8_ce:
     b.hs .Lxts_##ed##cry_loop4_##bits; \
     \
     ld1 {v9.16b-v12.16b}, [x16]; /* restore callee saved registers */ \
+    CFI_RESTORE_V9_V12(); \
     \
   .Lxts_##ed##cry_done4_##bits: \
     eor v8.16b, v8.16b, vklast.16b; \
@@ -1866,6 +1923,7 @@ _gcry_aes_xts_enc_armv8_ce:
     \
     CLEAR_REG(v4); \
     ld1 {v8.16b}, [sp]; /* restore callee saved registers */ \
+    CFI_RESTORE(d8); \
     CLEAR_REG(v5); \
     CLEAR_REG(v6); \
     CLEAR_REG(v7); \
