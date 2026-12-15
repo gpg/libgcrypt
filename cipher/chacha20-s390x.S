@@ -29,7 +29,7 @@
 
 .section .rodata
 
-ELF(.type _gcry_chacha20_s390x_vx_constants,@function;)
+ELF(.type _gcry_chacha20_s390x_vx_constants,@object;)
 .balign 16
 _gcry_chacha20_s390x_vx_constants:
 .Lconsts:
@@ -45,6 +45,7 @@ _gcry_chacha20_s390x_vx_constants:
 	.long 0, 1, 2, 3
 .Ladd_counter_4567:
 	.long 4, 5, 6, 7
+ELF(.size _gcry_chacha20_s390x_vx_constants,.-_gcry_chacha20_s390x_vx_constants;)
 
 /* register macros */
 #define INPUT %r2

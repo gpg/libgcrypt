@@ -168,6 +168,7 @@ _chacha20_avx2_data:
 	.byte 0,1,2,3,4,5,6,7
 .Lunsigned_cmp:
 	.long 0x80000000
+ELF(.size _chacha20_avx2_data,.-_chacha20_avx2_data;)
 
 .text
 

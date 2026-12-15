@@ -70,6 +70,7 @@ FUNC_NAME(cipher_mode_consts):
 	.quad 8, 0
 .Lcounter16161616_lo:
 	.quad 16, 0
+ELF(.size FUNC_NAME(cipher_mode_consts),.-FUNC_NAME(cipher_mode_consts))
 
 .text
 

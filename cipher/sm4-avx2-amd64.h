@@ -53,6 +53,7 @@ FUNC_NAME(cipher_mode_consts):
 .Lbige_addb_14_15:
 	.byte 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14
 	.byte 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15
+ELF(.size FUNC_NAME(cipher_mode_consts),.-FUNC_NAME(cipher_mode_consts))
 
 .text
 

@@ -196,6 +196,7 @@ _blake2b_avx2_data:
         .byte 2, 3, 4, 5, 6, 7, 0, 1, 10, 11, 12, 13, 14, 15, 8, 9
 .Lshuf_ror24:
         .byte 3, 4, 5, 6, 7, 0, 1, 2, 11, 12, 13, 14, 15, 8, 9, 10
+ELF(.size _blake2b_avx2_data,.-_blake2b_avx2_data;)
 
 .text
 .align 64

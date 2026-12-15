@@ -501,6 +501,7 @@ _sha512_avx2_consts:
 
 .LMASK_YMM_LO:		   .octa 0x00000000000000000000000000000000
 			   .octa 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+ELF(.size _sha512_avx2_consts,.-_sha512_avx2_consts)
 
 #endif
 #endif

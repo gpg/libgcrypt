@@ -164,6 +164,7 @@ _chacha20_ssse3_data:
 	.long 0,1,2,3
 .Lunsigned_cmp:
 	.long 0x80000000,0x80000000,0x80000000,0x80000000
+ELF(.size _chacha20_ssse3_data,.-_chacha20_ssse3_data;)
 
 .text
 

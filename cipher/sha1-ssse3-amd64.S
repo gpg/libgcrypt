@@ -65,6 +65,7 @@ _sha1_ssse3_consts:
 
 .Lbswap_shufb_ctl:
 	.long 0x00010203, 0x04050607, 0x08090a0b, 0x0c0d0e0f
+ELF(.size _sha1_ssse3_consts,.-_sha1_ssse3_consts)
 
 
 /* Register macros */

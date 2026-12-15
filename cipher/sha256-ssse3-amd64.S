@@ -529,6 +529,7 @@ _sha256_ssse3_consts:
 
 /* shuffle xDxC -> DC00 */
 .L_SHUF_DC00:              .octa 0x0b0a090803020100FFFFFFFFFFFFFFFF
+ELF(.size _sha256_ssse3_consts,.-_sha256_ssse3_consts)
 
 #endif
 #endif

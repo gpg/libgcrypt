@@ -181,6 +181,7 @@ SECTION_RODATA
 ELF(.type _gcry_chacha20_aarch64_blocks4_data_inc_counter,%object;)
 _gcry_chacha20_aarch64_blocks4_data_inc_counter:
 	.long 0,1,2,3
+ELF(.size _gcry_chacha20_aarch64_blocks4_data_inc_counter,.-_gcry_chacha20_aarch64_blocks4_data_inc_counter;)
 
 .align 4
 ELF(.type _gcry_chacha20_aarch64_blocks4_data_rot8,%object;)
@@ -189,6 +190,7 @@ _gcry_chacha20_aarch64_blocks4_data_rot8:
 	.byte 7,4,5,6
 	.byte 11,8,9,10
 	.byte 15,12,13,14
+ELF(.size _gcry_chacha20_aarch64_blocks4_data_rot8,.-_gcry_chacha20_aarch64_blocks4_data_rot8;)
 
 .text
 

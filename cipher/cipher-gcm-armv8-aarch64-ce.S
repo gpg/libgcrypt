@@ -35,6 +35,7 @@ ELF(.type gcry_gcm_reduction_constant,%object;)
 gcry_gcm_reduction_constant:
 .Lrconst:
   .quad 0x87
+ELF(.size gcry_gcm_reduction_constant,.-gcry_gcm_reduction_constant;)
 
 
 /* Register macros */

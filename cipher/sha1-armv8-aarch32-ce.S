@@ -51,12 +51,14 @@
 #define K3  0x8F1BBCDC
 #define K4  0xCA62C1D6
 .align 4
+.type gcry_sha1_aarch32_ce_K_VEC,%object;
 gcry_sha1_aarch32_ce_K_VEC:
 .LK_VEC:
 .LK1:	.long K1, K1, K1, K1
 .LK2:	.long K2, K2, K2, K2
 .LK3:	.long K3, K3, K3, K3
 .LK4:	.long K4, K4, K4, K4
+.size gcry_sha1_aarch32_ce_K_VEC,.-gcry_sha1_aarch32_ce_K_VEC;
 
 
 /* Register macros */

@@ -47,6 +47,7 @@
 /* Constants */
 
 .align 4
+.type gcry_sha256_aarch32_ce_K,%object;
 gcry_sha256_aarch32_ce_K:
 .LK:
   .long 0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5
@@ -65,6 +66,7 @@ gcry_sha256_aarch32_ce_K:
   .long 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3
   .long 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208
   .long 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+.size gcry_sha256_aarch32_ce_K,.-gcry_sha256_aarch32_ce_K;
 
 
 /* Register macros */

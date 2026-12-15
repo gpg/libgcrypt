@@ -63,6 +63,7 @@ _sha1_avx2_bmi2_consts:
 .LK2:	.long 0x6ED9EBA1
 .LK3:	.long 0x8F1BBCDC
 .LK4:	.long 0xCA62C1D6
+ELF(.size _sha1_avx2_bmi2_consts,.-_sha1_avx2_bmi2_consts)
 
 
 /* Register macros */

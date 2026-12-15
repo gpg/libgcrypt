@@ -46,9 +46,11 @@
 /* Constants */
 
 .align 4
+.type gcry_gcm_reduction_constant,%object;
 gcry_gcm_reduction_constant:
 .Lrconst64:
   .quad 0xc200000000000000
+.size gcry_gcm_reduction_constant,.-gcry_gcm_reduction_constant;
 
 /* Register macros */
 

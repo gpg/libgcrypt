@@ -748,6 +748,7 @@ _camellia_aesni_avx_data:
 /* 4-bit mask */
 .L0f0f0f0f:
 	.long 0x0f0f0f0f
+ELF(.size _camellia_aesni_avx_data,.-_camellia_aesni_avx_data;)
 
 .text
 
@@ -1864,6 +1865,7 @@ _camellia_aesni_avx_keysetup_data:
 	.long 0xDE682D1D, 0x10E527FA;
 .Lsigma6:
 	.long 0xB3E6C1FD, 0xB05688C2;
+ELF(.size _camellia_aesni_avx_keysetup_data,.-_camellia_aesni_avx_keysetup_data;)
 
 .text
 

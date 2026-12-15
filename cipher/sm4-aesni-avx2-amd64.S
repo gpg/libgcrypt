@@ -175,6 +175,7 @@ _sm4_aesni_avx2_consts:
 /* 4-bit mask */
 .L0f0f0f0f:
 	.long 0x0f0f0f0f
+ELF(.size _sm4_aesni_avx2_consts,.-_sm4_aesni_avx2_consts)
 
 .text
 

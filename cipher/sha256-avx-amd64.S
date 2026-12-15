@@ -506,6 +506,7 @@ _sha256_avx_consts:
 
 /* shuffle xDxC -> DC00 */
 .L_SHUF_DC00:              .octa 0x0b0a090803020100FFFFFFFFFFFFFFFF
+ELF(.size _sha256_avx_consts,.-_sha256_avx_consts)
 
 #endif
 #endif

@@ -42,6 +42,7 @@ gcry_sha1_aarch64_ce_K_VEC:
 .LK2:	.long K2, K2, K2, K2
 .LK3:	.long K3, K3, K3, K3
 .LK4:	.long K4, K4, K4, K4
+ELF(.size gcry_sha1_aarch64_ce_K_VEC,.-gcry_sha1_aarch64_ce_K_VEC;)
 
 
 /* Register macros */

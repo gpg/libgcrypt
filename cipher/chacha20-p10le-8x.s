@@ -900,6 +900,7 @@ Out_no_chacha:
 
 .section .rodata
 .align 4
+.type sigma,@object
 sigma:
 .long 0x61707865, 0x3320646e, 0x79622d32, 0x6b206574
 .long 0x0c0d0e0f, 0x08090a0b, 0x04050607, 0x00010203
@@ -909,6 +910,9 @@ sigma:
 .long 0x3320646e, 0x3320646e, 0x3320646e, 0x3320646e
 .long 0x79622d32, 0x79622d32, 0x79622d32, 0x79622d32
 .long 0x6b206574, 0x6b206574, 0x6b206574, 0x6b206574
+.size sigma,.-sigma
+.type permx,@object
 permx:
 .long 0x22330011, 0x66774455, 0xaabb8899, 0xeeffccdd
 .long 0x11223300, 0x55667744, 0x99aabb88, 0xddeeffcc
+.size permx,.-permx

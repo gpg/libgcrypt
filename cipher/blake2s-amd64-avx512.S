@@ -291,6 +291,7 @@ _blake2s_avx512_data:
 	.byte (1 << 1) + (1 << 2)
 .Lk7_mask:
 	.byte (1 << 0) + (1 << 3)
+ELF(.size _blake2s_avx512_data,.-_blake2s_avx512_data;)
 
 .text
 

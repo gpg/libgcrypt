@@ -164,10 +164,12 @@
 	PLUS(c1,d1); PLUS(c2,d2); XOR(tmp1,b1,c1); XOR(tmp2,b2,c2);	\
 	    ROTATE2(b1, b2,  7, tmp1, tmp2);
 
+.type chacha20_data,%object;
 chacha20_data:
 .align 4
 .Linc_counter:
 	.long 0,1,2,3
+.size chacha20_data,.-chacha20_data;
 
 .align 3
 .globl _gcry_chacha20_armv7_neon_blocks4

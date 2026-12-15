@@ -135,6 +135,7 @@ _sm4_gfni_avx2_consts:
 /* For input word byte-swap */
 .Lbswap32_mask:
 	.byte 3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12
+ELF(.size _sm4_gfni_avx2_consts,.-_sm4_gfni_avx2_consts)
 
 .text
 

@@ -1152,6 +1152,7 @@ _serpent_avx2_consts:
 .align 16
 .Lbswap128_mask:
 	.byte 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0
+ELF(.size _serpent_avx2_consts,.-_serpent_avx2_consts)
 
 #endif /*defined(USE_SERPENT) && defined(ENABLE_AVX2_SUPPORT)*/
 #endif /*__x86_64*/
