@@ -456,11 +456,14 @@ extern void _gcry_aes_ppc9le_ctr32le_enc (void *context, unsigned char *ctr,
 					  void *outbuf_arg,
 					  const void *inbuf_arg,
 					  size_t nblocks);
+#endif /*USE_PPC_CRYPTO_WITH_PPC9LE*/
 
+#ifdef USE_PPC_CRYPTO_WITH_P10LE
+/* POWER10 little-endian assembly implementation of AES-GCM */
 extern size_t _gcry_aes_p10le_gcm_crypt (gcry_cipher_hd_t c, void *outbuf_arg,
 					 const void *inbuf_arg,
 					 size_t nblocks, int encrypt);
-#endif /*USE_PPC_CRYPTO_WITH_PPC9LE*/
+#endif /*USE_PPC_CRYPTO_WITH_P10LE*/
 
 #ifdef USE_S390X_CRYPTO
 /* zSeries crypto implementations of AES */
@@ -855,13 +858,15 @@ do_setkey (RIJNDAEL_context *ctx, const byte *key, const unsigned keylen,
       bulk_ops->ocb_auth = _gcry_aes_ppc9le_ocb_auth;
       bulk_ops->xts_crypt = _gcry_aes_ppc9le_xts_crypt;
       bulk_ops->ctr32le_enc = _gcry_aes_ppc9le_ctr32le_enc;
+# ifdef USE_PPC_CRYPTO_WITH_P10LE
       if (hwfeatures & HWF_PPC_ARCH_3_10)  /* for P10 */
         bulk_ops->gcm_crypt = _gcry_aes_p10le_gcm_crypt;
-# ifdef ENABLE_FORCE_SOFT_HWFEATURES
+#  ifdef ENABLE_FORCE_SOFT_HWFEATURES
       /* HWF_PPC_ARCH_3_10 above is used as soft HW-feature indicator for P10.
        * Actual implementation works with HWF_PPC_ARCH_3_00 also. */
       if (hwfeatures & HWF_PPC_ARCH_3_00)
         bulk_ops->gcm_crypt = _gcry_aes_p10le_gcm_crypt;
+#  endif
 # endif
     }
 #endif

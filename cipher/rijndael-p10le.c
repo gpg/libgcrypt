@@ -28,7 +28,7 @@
 #include "cipher-internal.h"
 #include "bufhelp.h"
 
-#ifdef USE_PPC_CRYPTO_WITH_PPC9LE
+#ifdef USE_PPC_CRYPTO_WITH_P10LE
 
 #include "simd-common-ppc.h"
 
@@ -121,4 +121,4 @@ _gcry_aes_p10le_gcm_crypt(gcry_cipher_hd_t c, void *outbuf_arg,
   return ( s );
 }
 
-#endif /* USE_PPC_CRYPTO_WITH_PPC9LE */
+#endif /* USE_PPC_CRYPTO_WITH_P10LE */

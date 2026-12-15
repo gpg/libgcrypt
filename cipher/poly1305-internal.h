@@ -48,6 +48,8 @@
 #ifdef ENABLE_PPC_CRYPTO_SUPPORT
 # if defined(HAVE_COMPATIBLE_CC_PPC_ALTIVEC) && \
      defined(HAVE_GCC_INLINE_ASM_PPC_ALTIVEC) && \
+     defined(HAVE_GCC_INLINE_ASM_PPC_ARCH_3_00) && \
+     defined(HAVE_GCC_ASM_CFI_DIRECTIVES) && \
      !defined(WORDS_BIGENDIAN)
 #  if __GNUC__ >= 4
 #   define POLY1305_USE_PPC_VEC 1

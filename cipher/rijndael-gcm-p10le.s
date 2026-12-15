@@ -299,6 +299,65 @@
 .endm
 
 #
+# CFI for frame of encrypt and decrypt functions, which have common exit path.
+# DWARF register numbers: r0-r31 = 0-31, f0-f31 = 32-63, v0-v31 = 77-108
+#
+.macro cfi_saved_regs
+	.cfi_rel_offset lr, 528
+	.irp r, 14, 15, 16, 17, 18, 19, 20, 21
+	.cfi_rel_offset \r, 112 + (\r - 14) * 8
+	.endr
+	.irp r, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31
+	.cfi_rel_offset 77 + \r, 256 + (\r - 20) * 16
+	.endr
+	.irp r, 14, 15, 16, 17, 18, 19, 20, 21
+	.cfi_rel_offset 32 + \r, 448 + (\r - 14) * 8
+	.endr
+	.cfi_rel_offset 32 + 22, 176
+	.cfi_rel_offset 32 + 29, 184
+.endm
+
+.macro cfi_restore_regs
+	.cfi_restore lr
+	.irp r, 14, 15, 16, 17, 18, 19, 20, 21
+	.cfi_restore \r
+	.endr
+	.irp r, 14, 15, 16, 17, 18, 19, 20, 21, 22, 29
+	.cfi_restore 32 + \r
+	.endr
+	.irp r, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31
+	.cfi_restore 77 + \r
+	.endr
+.endm
+
+#
+# Write partial block
+# r9 - output
+# r12 - remaining bytes
+# v15 - partial input data
+#
+.type Write_partial_block,@function
+Write_partial_block:
+	.cfi_startproc
+	li		10, 192
+	stxvb16x	15+32, 10, 1		# last block
+
+	#add		10, 9, 11		# Output
+	addi		10, 9, -1
+	addi		16, 1, 191
+
+        mtctr		12			# remaining bytes
+	li		15, 0
+
+Write_last_byte:
+        lbzu		14, 1(16)
+	stbu		14, 1(10)
+        bdnz		Write_last_byte
+	blr
+	.cfi_endproc
+.size Write_partial_block,.-Write_partial_block
+
+#
 # libgcrypt:
 # _gcry_ppc10_aes_gcm_encrypt (const void *inp, void *out, size_t len,
 #               const char *rk, unsigned char iv[16], void *Xip);
@@ -315,9 +374,12 @@
 #
 .global _gcry_ppc10_aes_gcm_encrypt
 .align 5
+.type _gcry_ppc10_aes_gcm_encrypt,@function
 _gcry_ppc10_aes_gcm_encrypt:
+	.cfi_startproc
 
 	stdu 1,-512(1)
+	.cfi_def_cfa_offset 512
 	mflr 0
 
 	std	14,112(1)
@@ -363,6 +425,7 @@ _gcry_ppc10_aes_gcm_encrypt:
 	stfd	22, 176(1)
 	stfd	29, 184(1)
 	std	0, 528(1)
+	cfi_saved_regs
 
 	# Load Xi
 	li	10, 256
@@ -778,29 +841,6 @@ Do_final_1x:
 
 	b aes_gcm_out
 
-#
-# Write partial block
-# r9 - output
-# r12 - remaining bytes
-# v15 - partial input data
-#
-Write_partial_block:
-	li		10, 192
-	stxvb16x	15+32, 10, 1		# last block
-
-	#add		10, 9, 11		# Output
-	addi		10, 9, -1
-	addi		16, 1, 191
-
-        mtctr		12			# remaining bytes
-	li		15, 0
-
-Write_last_byte:
-        lbzu		14, 1(16)
-	stbu		14, 1(10)
-        bdnz		Write_last_byte
-	blr
-
 aes_gcm_out:
 	# out = state
 	li	10, 256
@@ -853,17 +893,24 @@ aes_gcm_out:
 	ld	21,168(1)
 
 	mtlr	0
+	cfi_restore_regs
 	addi	1, 1, 512
+	.cfi_def_cfa_offset 0
 	blr
+	.cfi_endproc
+.size _gcry_ppc10_aes_gcm_encrypt,.-_gcry_ppc10_aes_gcm_encrypt
 
 #
 # 8x Decrypt
 #
 .global _gcry_ppc10_aes_gcm_decrypt
 .align 5
+.type _gcry_ppc10_aes_gcm_decrypt,@function
 _gcry_ppc10_aes_gcm_decrypt:
+	.cfi_startproc
 
 	stdu 1,-512(1)
+	.cfi_def_cfa_offset 512
 	mflr 0
 
 	std	14,112(1)
@@ -909,6 +956,7 @@ _gcry_ppc10_aes_gcm_decrypt:
 	stfd	22, 176(1)
 	stfd	29, 184(1)
 	std	0, 528(1)
+	cfi_saved_regs
 
 	# Load Xi
 	li	10, 256
@@ -1306,4 +1354,5 @@ Do_final_1x_dec:
 	bl	Write_partial_block
 
 	b aes_gcm_out
-#
+	.cfi_endproc
+.size _gcry_ppc10_aes_gcm_decrypt,.-_gcry_ppc10_aes_gcm_decrypt

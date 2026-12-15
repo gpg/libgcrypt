@@ -153,9 +153,11 @@
 
 /* USE_PPC_CRYPTO indicates whether to enable PowerPC vector crypto
  * accelerated code.  USE_PPC_CRYPTO_WITH_PPC9LE indicates whether to
- * enable POWER9 optimized variant.  */
+ * enable POWER9 optimized variant.  USE_PPC_CRYPTO_WITH_P10LE indicates
+ * whether to enable POWER10 AES-GCM assembly code.  */
 #undef USE_PPC_CRYPTO
 #undef USE_PPC_CRYPTO_WITH_PPC9LE
+#undef USE_PPC_CRYPTO_WITH_P10LE
 #ifdef ENABLE_PPC_CRYPTO_SUPPORT
 # if defined(HAVE_COMPATIBLE_CC_PPC_ALTIVEC) && \
      defined(HAVE_GCC_INLINE_ASM_PPC_ALTIVEC)
@@ -163,6 +165,9 @@
 #   define USE_PPC_CRYPTO 1
 #   if !defined(WORDS_BIGENDIAN) && defined(HAVE_GCC_INLINE_ASM_PPC_ARCH_3_00)
 #    define USE_PPC_CRYPTO_WITH_PPC9LE 1
+#    ifdef HAVE_GCC_ASM_CFI_DIRECTIVES
+#     define USE_PPC_CRYPTO_WITH_P10LE 1
+#    endif
 #   endif
 #  endif
 # endif

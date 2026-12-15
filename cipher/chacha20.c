@@ -106,6 +106,15 @@
 # endif
 #endif
 
+/* USE_PPC_P10LE indicates whether to enable POWER10 little-endian assembly
+ * code. */
+#undef USE_PPC_P10LE
+#if defined(USE_PPC_VEC) && !defined(WORDS_BIGENDIAN) && \
+    defined(HAVE_GCC_INLINE_ASM_PPC_ARCH_3_00) && \
+    defined(HAVE_GCC_ASM_CFI_DIRECTIVES)
+# define USE_PPC_P10LE 1
+#endif
+
 /* USE_S390X_VX indicates whether to enable zSeries code. */
 #undef USE_S390X_VX
 #if defined (__s390x__) && __GNUC__ >= 4 && __ARCH__ >= 9
@@ -201,7 +210,7 @@ unsigned int _gcry_chacha20_amd64_avx512_blocks(u32 *state, byte *dst,
 
 #ifdef USE_PPC_VEC
 
-#ifndef WORDS_BIGENDIAN
+#ifdef USE_PPC_P10LE
 unsigned int _gcry_chacha20_p10le_8x(u32 *state, byte *dst,
 				     const byte *src,
 				     size_t len);
@@ -625,7 +634,7 @@ chacha20_do_setkey (CHACHA20_context_t *ctx,
 #ifdef USE_PPC_VEC
   ctx->use_ppc = (features & HWF_PPC_ARCH_2_07) != 0;
   ctx->use_p9  = (features & HWF_PPC_ARCH_3_00) != 0;
-# ifndef WORDS_BIGENDIAN
+# ifdef USE_PPC_P10LE
   ctx->use_p10 = (features & HWF_PPC_ARCH_3_10) != 0;
 #  ifdef ENABLE_FORCE_SOFT_HWFEATURES
   /* HWF_PPC_ARCH_3_10 above is used as soft HW-feature indicator for P10.
@@ -762,7 +771,7 @@ do_chacha20_encrypt_stream_tail (CHACHA20_context_t *ctx, byte *outbuf,
       nblocks -= nblocks % 4;
       if (0)
         {}
-#ifndef WORDS_BIGENDIAN
+#ifdef USE_PPC_P10LE
       /*
        * A workaround to skip counter overflow. This is rare.
        */

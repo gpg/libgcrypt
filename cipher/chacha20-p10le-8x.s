@@ -493,6 +493,7 @@
 .align 5
 .type _gcry_chacha20_p10le_8x,@function
 _gcry_chacha20_p10le_8x:
+	.cfi_startproc
 0:	addis	2, 12, .TOC.-0b@ha
 	addi	2, 2, .TOC.-0b@l
 	.localentry	_gcry_chacha20_p10le_8x, .-_gcry_chacha20_p10le_8x
@@ -501,6 +502,7 @@ _gcry_chacha20_p10le_8x:
 	blt	Out_no_chacha
 
 	stdu 1,-1024(1)
+	.cfi_def_cfa_offset 1024
 	mflr 0
 
 	std     14,112(1)
@@ -522,6 +524,11 @@ _gcry_chacha20_p10le_8x:
 	std     30,240(1)
 	std     31,248(1)
 	std	0, 1040(1)
+	# DWARF register numbers: r0-r31 = 0-31, f0-f31 = 32-63, v0-v31 = 77-108
+	.cfi_rel_offset lr, 1040
+	.irp r, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31
+	.cfi_rel_offset \r, 112 + (\r - 14) * 8
+	.endr
 
 	li	17, 16
 	li	18, 32
@@ -551,6 +558,9 @@ _gcry_chacha20_p10le_8x:
 	stvx	29, 25, 9
 	stvx	30, 26, 9
 	stvx	31, 27, 9
+	.irp r, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31
+	.cfi_rel_offset 77 + \r, 256 + (\r - 20) * 16
+	.endr
 
 	add	9, 9, 27
 	addi	14, 17, 16
@@ -589,6 +599,10 @@ _gcry_chacha20_p10le_8x:
 	stxvx	30, 14, 9
 	addi	14, 14, 16
 	stxvx	31, 14, 9
+	# F14-F31 are in the high half of VS14-VS31, at offset 8 in slot.
+	.irp r, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31
+	.cfi_rel_offset 32 + \r, 464 + (\r - 14) * 16 + 8
+	.endr
 
 	mr 15, 6			# len
 	li 14, 0			# offset to inp and outp
@@ -890,12 +904,24 @@ Out_loop:
 	ld	31,248(1)
 
 	mtlr	0
+	.cfi_restore lr
+	.irp r, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31
+	.cfi_restore \r
+	.endr
+	.irp r, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31
+	.cfi_restore 32 + \r
+	.endr
+	.irp r, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31
+	.cfi_restore 77 + \r
+	.endr
 	addi    1, 1, 1024
+	.cfi_def_cfa_offset 0
 	blr
 
 Out_no_chacha:
 	li	3, 0
 	blr
+	.cfi_endproc
 .size _gcry_chacha20_p10le_8x,.-_gcry_chacha20_p10le_8x
 
 .section .rodata

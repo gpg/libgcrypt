@@ -333,7 +333,9 @@
 	vaddudm	3, 12, 30
 .endm
 
+.type do_mul,@function
 do_mul:
+	.cfi_startproc
 	mul_odd
 
 	# do reduction ( h %= p )
@@ -366,11 +368,15 @@ do_mul:
 	vaddudm	5, 5, 10
 	vaddudm	8, 8, 11
 	blr
+	.cfi_endproc
+.size do_mul,.-do_mul
 
 #
 # init key
 #
+.type do_poly1305_init,@function
 do_poly1305_init:
+	.cfi_startproc
 	ld	10, rmask@got(2)
 	ld	11, 0(10)
 	ld	12, 8(10)
@@ -412,6 +418,8 @@ do_poly1305_init:
 	vmulouw	2, 29, 4		# v2 = rr2
 	vmulouw	3, 30, 4		# v3 = rr3
 	blr
+	.cfi_endproc
+.size do_poly1305_init,.-do_poly1305_init
 
 #
 # gcry_poly1305_p10le_4blocks( uint8_t *k, uint32_t mlen, uint8_t *m)
@@ -424,6 +432,7 @@ do_poly1305_init:
 .align 5
 .type gcry_poly1305_p10le_4blocks,@function
 gcry_poly1305_p10le_4blocks:
+	.cfi_startproc
 0:	addis	2, 12, .TOC.-0b@ha
 	addi	2, 2, .TOC.-0b@l
 	.localentry	gcry_poly1305_p10le_4blocks, .-gcry_poly1305_p10le_4blocks
@@ -432,6 +441,7 @@ gcry_poly1305_p10le_4blocks:
 	blt	Out_no_poly1305
 
 	stdu 1,-1024(1)
+	.cfi_def_cfa_offset 1024
 	mflr 0
 
 	std     14,112(1)
@@ -443,6 +453,10 @@ gcry_poly1305_p10le_4blocks:
 	std     20,160(1)
 	std     21,168(1)
 	std     31,248(1)
+	# DWARF register numbers: r0-r31 = 0-31, f0-f31 = 32-63, v0-v31 = 77-108
+	.irp r, 14, 15, 16, 17, 18, 19, 20, 21, 31
+	.cfi_rel_offset \r, 112 + (\r - 14) * 8
+	.endr
 	li	14, 256
 	stvx	20, 14, 1
 	addi	14, 14, 16
@@ -467,6 +481,9 @@ gcry_poly1305_p10le_4blocks:
 	stvx	30, 14, 1
 	addi	14, 14, 16
 	stvx	31, 14, 1
+	.irp r, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31
+	.cfi_rel_offset 77 + \r, 256 + (\r - 20) * 16
+	.endr
 
 	addi	14, 14, 16
 	stxvx	14, 14, 1
@@ -504,7 +521,12 @@ gcry_poly1305_p10le_4blocks:
 	stxvx	30, 14, 1
 	addi	14, 14, 16
 	stxvx	31, 14, 1
+	# F14-F31 are in the high half of VS14-VS31, at offset 8 in slot.
+	.irp r, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31
+	.cfi_rel_offset 32 + \r, 448 + (\r - 14) * 16 + 8
+	.endr
 	std	0, 1040(1)
+	.cfi_rel_offset lr, 1040
 
 	bl do_poly1305_init
 
@@ -878,12 +900,24 @@ Out_loop:
 	ld	31,248(1)
 
 	mtlr	0
+	.cfi_restore lr
+	.irp r, 14, 15, 16, 17, 18, 19, 20, 21, 31
+	.cfi_restore \r
+	.endr
+	.irp r, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31
+	.cfi_restore 32 + \r
+	.endr
+	.irp r, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31
+	.cfi_restore 77 + \r
+	.endr
 	addi	1, 1, 1024
+	.cfi_def_cfa_offset 0
 	blr
 
 Out_no_poly1305:
 	li	3, 0
 	blr
+	.cfi_endproc
 .size gcry_poly1305_p10le_4blocks,.-gcry_poly1305_p10le_4blocks
 
 .section .rodata
