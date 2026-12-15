@@ -64,6 +64,7 @@ C_SYMBOL_NAME(_gcry_mpih_lshift:)
 	decl	%edx
 	jz	Lend
 	pushl	%eax			/* push carry limb onto stack */
+	CFI_ADJUST_CFA_OFFSET(4)
 	testb	$1,%dl
 	jnz	L1			/* enter loop in the middle */
 	movl	%ebx,%eax
@@ -83,16 +84,13 @@ L1:	movl	(%esi,%edx,4),%eax
 	movl	%eax,(%edi)		/* store it */
 
 	popl	%eax			/* pop carry limb */
-
-	popl	%ebx
-	popl	%esi
-	popl	%edi
-	ret_spec_stop
+	CFI_ADJUST_CFA_OFFSET(-4)
+	jmp	Lret
 
 Lend:	shll	%cl,%ebx		/* compute least significant limb */
 	movl	%ebx,(%edi)		/* store it */
 
-	popl	%ebx
+Lret:	popl	%ebx
 	CFI_POP(%ebx)
 	popl	%esi
 	CFI_POP(%esi)

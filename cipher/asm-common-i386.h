@@ -77,6 +77,7 @@
 # define CFI_RESTORE_STATE()        .cfi_restore_state
 # define CFI_ADJUST_CFA_OFFSET(off) .cfi_adjust_cfa_offset off
 # define CFI_REL_OFFSET(reg,off)    .cfi_rel_offset reg, off
+# define CFI_DEF_CFA(reg,off)       .cfi_def_cfa reg, off
 # define CFI_DEF_CFA_REGISTER(reg)  .cfi_def_cfa_register reg
 # define CFI_REGISTER(ro,rn)        .cfi_register ro, rn
 # define CFI_RESTORE(reg)           .cfi_restore reg
@@ -88,18 +89,18 @@
 # define CFI_POP_TMP_REG() \
 	CFI_ADJUST_CFA_OFFSET(-4);
 # define CFI_LEAVE() \
-	CFI_ADJUST_CFA_OFFSET(-4); CFI_DEF_CFA_REGISTER(%esp)
+	CFI_ADJUST_CFA_OFFSET(-4); CFI_DEF_CFA_REGISTER(%esp); CFI_RESTORE(%ebp)
 
 /* CFA expressions are used for pointing CFA and registers to
- * %rsp relative offsets. */
+ * %esp relative offsets. */
 # define DW_REGNO_eax 0
-# define DW_REGNO_edx 1
-# define DW_REGNO_ecx 2
+# define DW_REGNO_ecx 1
+# define DW_REGNO_edx 2
 # define DW_REGNO_ebx 3
-# define DW_REGNO_esi 4
-# define DW_REGNO_edi 5
-# define DW_REGNO_ebp 6
-# define DW_REGNO_esp 7
+# define DW_REGNO_esp 4
+# define DW_REGNO_ebp 5
+# define DW_REGNO_esi 6
+# define DW_REGNO_edi 7
 
 # define DW_REGNO(reg) DW_REGNO_ ## reg
 
@@ -116,7 +117,7 @@
 	.cfi_escape \
 	  0x0f, /* DW_CFA_def_cfa_expression */ \
 	    DW_SLEB128_7BIT(11), /* length */ \
-	  0x77, /* DW_OP_breg7, rsp + constant */ \
+	  0x74, /* DW_OP_breg4, esp + constant */ \
 	    DW_SLEB128_28BIT(esp_offs), \
 	  0x06, /* DW_OP_deref */ \
 	  0x23, /* DW_OP_plus_constu */ \
@@ -127,7 +128,7 @@
 	  0x10, /* DW_CFA_expression */ \
 	    DW_SLEB128_7BIT(DW_REGNO(reg)), \
 	    DW_SLEB128_7BIT(5), /* length */ \
-	  0x77, /* DW_OP_breg7, rsp + constant */ \
+	  0x74, /* DW_OP_breg4, esp + constant */ \
 	    DW_SLEB128_28BIT(esp_offs)
 
 #else
@@ -137,6 +138,7 @@
 # define CFI_RESTORE_STATE()
 # define CFI_ADJUST_CFA_OFFSET(off)
 # define CFI_REL_OFFSET(reg,off)
+# define CFI_DEF_CFA(reg,off)
 # define CFI_DEF_CFA_REGISTER(reg)
 # define CFI_REGISTER(ro,rn)
 # define CFI_RESTORE(reg)
