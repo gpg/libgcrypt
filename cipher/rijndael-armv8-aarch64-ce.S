@@ -505,7 +505,7 @@ _gcry_aes_ecb_dec_armv8_ce:
    */
   CFI_STARTPROC();
 
-  cbz x3, .Lecb_enc_skip
+  cbz x3, .Lecb_dec_skip
 
   aes_preload_keys(x0, w4);
 

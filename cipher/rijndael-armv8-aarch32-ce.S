@@ -786,7 +786,7 @@ _gcry_aes_ecb_dec_armv8_ce:
   push {r4-r6,lr} /* 4*4 = 16b */
   CFI_PUSH_REGS(r4, r5, r6, lr);
   cmp r3, #0
-  beq .Lecb_enc_skip
+  beq .Lecb_dec_skip
   ldr r4, [sp, #(16+0)]
   vpush {q4-q7}
   CFI_VPUSH_D8_D15();
