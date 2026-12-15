@@ -198,7 +198,7 @@ _aes_encrypt_core:
 	EXIT_SYSV_FUNC
 	ret_spec_stop
 	CFI_ENDPROC();
-ELF(.size _aes_encrypt_core,.-_aes_encrypt_core)
+ELF(.size _gcry_aes_ssse3_encrypt_core,.-_gcry_aes_ssse3_encrypt_core)
 
 ##
 ##  Decryption core
@@ -307,7 +307,7 @@ _aes_decrypt_core:
 	EXIT_SYSV_FUNC
 	ret_spec_stop
 	CFI_ENDPROC();
-ELF(.size _aes_decrypt_core,.-_aes_decrypt_core)
+ELF(.size _gcry_aes_ssse3_decrypt_core,.-_gcry_aes_ssse3_decrypt_core)
 
 ########################################################
 ##                                                    ##
@@ -873,7 +873,7 @@ _aes_consts:
 	.quad	0xC7AA6DB9D4943E2D
 	.quad	0x12D7560F93441D00
 	.quad	0xCA4B8159D8C58E9C
-ELF(.size _aes_consts,.-_aes_consts)
+ELF(.size _aes_ssse3_consts,.-_aes_ssse3_consts)
 
 #endif
 #endif

@@ -267,7 +267,7 @@ _gcry_twofish_amd64_decrypt_block:
 	EXIT_SYSV_FUNC
 	ret_spec_stop;
 	CFI_ENDPROC();
-ELF(.size _gcry_twofish_amd64_encrypt_block,.-_gcry_twofish_amd64_encrypt_block;)
+ELF(.size _gcry_twofish_amd64_decrypt_block,.-_gcry_twofish_amd64_decrypt_block;)
 
 #undef CTX
 

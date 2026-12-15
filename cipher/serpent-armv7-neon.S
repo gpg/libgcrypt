@@ -654,7 +654,7 @@ _gcry_serpent_neon_blk8:
 	veor RT3, RT3;
 
 	pop {pc};
-.size _gcry_serpent_neon_cbc_dec,.-_gcry_serpent_neon_cbc_dec;
+.size _gcry_serpent_neon_blk8,.-_gcry_serpent_neon_blk8;
 
 .align 3
 .globl _gcry_serpent_neon_ctr_enc

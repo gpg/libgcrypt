@@ -742,7 +742,7 @@ _gcry_3des_amd64_ctr_enc:
 	EXIT_SYSV_FUNC
 	ret_spec_stop;
 	CFI_ENDPROC();
-ELF(.size _gcry_3des_amd64_cbc_dec,.-_gcry_3des_amd64_cbc_dec;)
+ELF(.size _gcry_3des_amd64_ctr_enc,.-_gcry_3des_amd64_ctr_enc;)
 
 .align 16
 .globl  _gcry_3des_amd64_cfb_dec
