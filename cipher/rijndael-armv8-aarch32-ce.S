@@ -23,6 +23,8 @@
     defined(HAVE_COMPATIBLE_GCC_ARM_PLATFORM_AS) && \
     defined(HAVE_GCC_INLINE_ASM_AARCH32_CRYPTO)
 
+#include "asm-common-arm.h"
+
 .syntax unified
 .arch armv8-a
 .fpu crypto-neon-fp-armv8
@@ -267,6 +269,7 @@ _gcry_aes_enc_armv8_ce:
    *    r2: src
    *    r3: nrounds
    */
+  CFI_STARTPROC();
 
   vldmia r0!, {q1-q3} /* load 3 round keys */
 
@@ -356,6 +359,7 @@ _gcry_aes_enc_armv8_ce:
   aesmc.8 q0, q0
 
   b .Lenc1_tail
+  CFI_ENDPROC();
 .size _gcry_aes_enc_armv8_ce,.-_gcry_aes_enc_armv8_ce;
 
 
@@ -374,6 +378,7 @@ _gcry_aes_dec_armv8_ce:
    *    r2: src
    *    r3: nrounds
    */
+  CFI_STARTPROC();
 
   vldmia r0!, {q1-q3} /* load 3 round keys */
 
@@ -463,6 +468,7 @@ _gcry_aes_dec_armv8_ce:
   aesimc.8 q0, q0
 
   b .Ldec1_tail
+  CFI_ENDPROC();
 .size _gcry_aes_dec_armv8_ce,.-_gcry_aes_dec_armv8_ce;
 
 
@@ -487,8 +493,10 @@ _gcry_aes_cbc_enc_armv8_ce:
    *    st+4: cbc_mac => r5
    *    st+8: nrounds => r6
    */
+  CFI_STARTPROC();
 
   push {r4-r6,lr} /* 4*4 = 16b */
+  CFI_PUSH_REGS(r4, r5, r6, lr);
   ldr r4, [sp, #(16+0)]
   ldr r5, [sp, #(16+4)]
   cmp r4, #0
@@ -496,6 +504,7 @@ _gcry_aes_cbc_enc_armv8_ce:
   beq .Lcbc_enc_skip
   cmp r5, #0
   vpush {q4-q7}
+  CFI_VPUSH_D8_D15();
   moveq r5, #16
   movne r5, #0
 
@@ -536,6 +545,7 @@ _gcry_aes_cbc_enc_armv8_ce:
   CLEAR_REG(q8)
   CLEAR_REG(q9)
   vpop {q4-q7}
+  CFI_VPOP_D8_D15();
   CLEAR_REG(q10)
   CLEAR_REG(q11)
   CLEAR_REG(q12)
@@ -545,6 +555,7 @@ _gcry_aes_cbc_enc_armv8_ce:
 
 .Lcbc_enc_skip:
   pop {r4-r6,pc}
+  CFI_ENDPROC();
 .size _gcry_aes_cbc_enc_armv8_ce,.-_gcry_aes_cbc_enc_armv8_ce;
 
 
@@ -567,13 +578,16 @@ _gcry_aes_cbc_dec_armv8_ce:
    *    st+0: nblocks => r4
    *    st+4: nrounds => r5
    */
+  CFI_STARTPROC();
 
   push {r4-r6,lr} /* 4*4 = 16b */
+  CFI_PUSH_REGS(r4, r5, r6, lr);
   ldr r4, [sp, #(16+0)]
   ldr r5, [sp, #(16+4)]
   cmp r4, #0
   beq .Lcbc_dec_skip
   vpush {q4-q7}
+  CFI_VPUSH_D8_D15();
 
   cmp r5, #12
   vld1.8 {q0}, [r3] /* load IV */
@@ -643,6 +657,7 @@ _gcry_aes_cbc_dec_armv8_ce:
   CLEAR_REG(q8)
   CLEAR_REG(q9)
   vpop {q4-q7}
+  CFI_VPOP_D8_D15();
   CLEAR_REG(q10)
   CLEAR_REG(q11)
   CLEAR_REG(q12)
@@ -652,6 +667,7 @@ _gcry_aes_cbc_dec_armv8_ce:
 
 .Lcbc_dec_skip:
   pop {r4-r6,pc}
+  CFI_ENDPROC();
 .size _gcry_aes_cbc_dec_armv8_ce,.-_gcry_aes_cbc_dec_armv8_ce;
 
 
@@ -674,12 +690,15 @@ _gcry_aes_ecb_enc_armv8_ce:
    *    r3: nblocks
    *    st+0: nrounds => r4
    */
+  CFI_STARTPROC();
 
   push {r4-r6,lr} /* 4*4 = 16b */
+  CFI_PUSH_REGS(r4, r5, r6, lr);
   cmp r3, #0
   beq .Lecb_enc_skip
   ldr r4, [sp, #(16+0)]
   vpush {q4-q7}
+  CFI_VPUSH_D8_D15();
 
   cmp r4, #12
   aes_preload_keys(r0, lr);
@@ -729,6 +748,7 @@ _gcry_aes_ecb_enc_armv8_ce:
   CLEAR_REG(q8)
   CLEAR_REG(q9)
   vpop {q4-q7}
+  CFI_VPOP_D8_D15();
   CLEAR_REG(q10)
   CLEAR_REG(q11)
   CLEAR_REG(q12)
@@ -738,6 +758,7 @@ _gcry_aes_ecb_enc_armv8_ce:
 
 .Lecb_enc_skip:
   pop {r4-r6,pc}
+  CFI_ENDPROC();
 .size _gcry_aes_ecb_enc_armv8_ce,.-_gcry_aes_ecb_enc_armv8_ce;
 
 
@@ -760,12 +781,15 @@ _gcry_aes_ecb_dec_armv8_ce:
    *    r3: nblocks
    *    st+0: nrounds => r4
    */
+  CFI_STARTPROC();
 
   push {r4-r6,lr} /* 4*4 = 16b */
+  CFI_PUSH_REGS(r4, r5, r6, lr);
   cmp r3, #0
   beq .Lecb_enc_skip
   ldr r4, [sp, #(16+0)]
   vpush {q4-q7}
+  CFI_VPUSH_D8_D15();
 
   cmp r4, #12
 
@@ -788,6 +812,7 @@ _gcry_aes_ecb_dec_armv8_ce:
   CLEAR_REG(q8)
   CLEAR_REG(q9)
   vpop {q4-q7}
+  CFI_VPOP_D8_D15();
   CLEAR_REG(q10)
   CLEAR_REG(q11)
   CLEAR_REG(q12)
@@ -797,6 +822,7 @@ _gcry_aes_ecb_dec_armv8_ce:
 
 .Lecb_dec_skip:
   pop {r4-r6,pc}
+  CFI_ENDPROC();
 .size _gcry_aes_ecb_dec_armv8_ce,.-_gcry_aes_ecb_dec_armv8_ce;
 
 
@@ -819,13 +845,16 @@ _gcry_aes_cfb_enc_armv8_ce:
    *    st+0: nblocks => r4
    *    st+4: nrounds => r5
    */
+  CFI_STARTPROC();
 
   push {r4-r6,lr} /* 4*4 = 16b */
+  CFI_PUSH_REGS(r4, r5, r6, lr);
   ldr r4, [sp, #(16+0)]
   ldr r5, [sp, #(16+4)]
   cmp r4, #0
   beq .Lcfb_enc_skip
   vpush {q4-q7}
+  CFI_VPUSH_D8_D15();
 
   cmp r5, #12
   vld1.8 {q0}, [r3] /* load IV */
@@ -865,6 +894,7 @@ _gcry_aes_cfb_enc_armv8_ce:
   CLEAR_REG(q8)
   CLEAR_REG(q9)
   vpop {q4-q7}
+  CFI_VPOP_D8_D15();
   CLEAR_REG(q10)
   CLEAR_REG(q11)
   CLEAR_REG(q12)
@@ -874,6 +904,7 @@ _gcry_aes_cfb_enc_armv8_ce:
 
 .Lcfb_enc_skip:
   pop {r4-r6,pc}
+  CFI_ENDPROC();
 .size _gcry_aes_cfb_enc_armv8_ce,.-_gcry_aes_cfb_enc_armv8_ce;
 
 
@@ -896,13 +927,16 @@ _gcry_aes_cfb_dec_armv8_ce:
    *    st+0: nblocks => r4
    *    st+4: nrounds => r5
    */
+  CFI_STARTPROC();
 
   push {r4-r6,lr} /* 4*4 = 16b */
+  CFI_PUSH_REGS(r4, r5, r6, lr);
   ldr r4, [sp, #(16+0)]
   ldr r5, [sp, #(16+4)]
   cmp r4, #0
   beq .Lcfb_dec_skip
   vpush {q4-q7}
+  CFI_VPUSH_D8_D15();
 
   cmp r5, #12
   vld1.8 {q0}, [r3] /* load IV */
@@ -974,6 +1008,7 @@ _gcry_aes_cfb_dec_armv8_ce:
   CLEAR_REG(q8)
   CLEAR_REG(q9)
   vpop {q4-q7}
+  CFI_VPOP_D8_D15();
   CLEAR_REG(q10)
   CLEAR_REG(q11)
   CLEAR_REG(q12)
@@ -983,6 +1018,7 @@ _gcry_aes_cfb_dec_armv8_ce:
 
 .Lcfb_dec_skip:
   pop {r4-r6,pc}
+  CFI_ENDPROC();
 .size _gcry_aes_cfb_dec_armv8_ce,.-_gcry_aes_cfb_dec_armv8_ce;
 
 
@@ -1005,9 +1041,12 @@ _gcry_aes_ctr_enc_armv8_ce:
    *    st+0: nblocks => r4
    *    st+4: nrounds => r5
    */
+  CFI_STARTPROC();
 
   vpush {q4-q7}
+  CFI_VPUSH_D8_D15();
   push {r4-r7,lr} /* 4*16 + 4*5 = 84b */
+  CFI_PUSH_REGS(r4, r5, r6, r7, lr);
   ldr r4, [sp, #(84+0)]
   ldr r5, [sp, #(84+4)]
   cmp r4, #0
@@ -1111,8 +1150,11 @@ _gcry_aes_ctr_enc_armv8_ce:
 
 .Lctr_enc_skip:
   pop {r4-r7,lr}
+  CFI_POP_REGS(r4, r5, r6, r7, lr);
   vpop {q4-q7}
+  CFI_VPOP_D8_D15();
   bx lr
+  CFI_ENDPROC();
 .size _gcry_aes_ctr_enc_armv8_ce,.-_gcry_aes_ctr_enc_armv8_ce;
 
 
@@ -1136,9 +1178,12 @@ _gcry_aes_ctr32le_enc_armv8_ce:
    *    st+0: nblocks => r4
    *    st+4: nrounds => r5
    */
+  CFI_STARTPROC();
 
   vpush {q4-q7}
+  CFI_VPUSH_D8_D15();
   push {r4-r12,lr} /* 4*16 + 4*10 = 104b */
+  CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
   ldr r4, [sp, #(104+0)]
   ldr r5, [sp, #(104+4)]
   cmp r4, #0
@@ -1233,8 +1278,11 @@ _gcry_aes_ctr32le_enc_armv8_ce:
 
 .Lctr32le_enc_skip:
   pop {r4-r12,lr}
+  CFI_POP_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
   vpop {q4-q7}
+  CFI_VPOP_D8_D15();
   bx lr
+  CFI_ENDPROC();
 .size _gcry_aes_ctr32le_enc_armv8_ce,.-_gcry_aes_ctr32le_enc_armv8_ce;
 
 
@@ -1265,9 +1313,12 @@ _gcry_aes_ocb_enc_armv8_ce:
    *    st+12: nrounds => r7
    *    st+16: blkn => lr
    */
+  CFI_STARTPROC();
 
   vpush {q4-q7}
+  CFI_VPUSH_D8_D15();
   push {r4-r12,lr} /* 4*16 + 4*10 = 104b */
+  CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
   ldr r7, [sp, #(104+12)]
   ldr r4, [sp, #(104+0)]
   ldr r5, [sp, #(104+4)]
@@ -1409,8 +1460,11 @@ _gcry_aes_ocb_enc_armv8_ce:
 
   mov r0, #0
   pop {r4-r12,lr}
+  CFI_POP_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
   vpop {q4-q7}
+  CFI_VPOP_D8_D15();
   bx lr
+  CFI_ENDPROC();
 .size _gcry_aes_ocb_enc_armv8_ce,.-_gcry_aes_ocb_enc_armv8_ce;
 
 
@@ -1441,9 +1495,12 @@ _gcry_aes_ocb_dec_armv8_ce:
    *    st+12: nrounds => r7
    *    st+16: blkn => lr
    */
+  CFI_STARTPROC();
 
   vpush {q4-q7}
+  CFI_VPUSH_D8_D15();
   push {r4-r12,lr} /* 4*16 + 4*10 = 104b */
+  CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
   ldr r7, [sp, #(104+12)]
   ldr r4, [sp, #(104+0)]
   ldr r5, [sp, #(104+4)]
@@ -1585,8 +1642,11 @@ _gcry_aes_ocb_dec_armv8_ce:
 
   mov r0, #0
   pop {r4-r12,lr}
+  CFI_POP_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
   vpop {q4-q7}
+  CFI_VPOP_D8_D15();
   bx lr
+  CFI_ENDPROC();
 .size _gcry_aes_ocb_dec_armv8_ce,.-_gcry_aes_ocb_dec_armv8_ce;
 
 
@@ -1615,9 +1675,12 @@ _gcry_aes_ocb_auth_armv8_ce:
    *    st+8: nrounds => r7
    *    st+12: blkn => lr
    */
+  CFI_STARTPROC();
 
   vpush {q4-q7}
+  CFI_VPUSH_D8_D15();
   push {r4-r12,lr} /* 4*16 + 4*10 = 104b */
+  CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
   ldr r7, [sp, #(104+8)]
   ldr r5, [sp, #(104+0)]
   ldr r6, [sp, #(104+4)]
@@ -1740,8 +1803,11 @@ _gcry_aes_ocb_auth_armv8_ce:
 
   mov r0, #0
   pop {r4-r12,lr}
+  CFI_POP_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
   vpop {q4-q7}
+  CFI_VPOP_D8_D15();
   bx lr
+  CFI_ENDPROC();
 .size _gcry_aes_ocb_auth_armv8_ce,.-_gcry_aes_ocb_auth_armv8_ce;
 
 
@@ -1765,9 +1831,12 @@ _gcry_aes_xts_enc_armv8_ce:
    *    st+0: nblocks => r4
    *    st+4: nrounds => r5
    */
+  CFI_STARTPROC();
 
   vpush {q4-q7}
+  CFI_VPUSH_D8_D15();
   push {r4-r12,lr} /* 4*16 + 4*10 = 104b */
+  CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
   ldr r4, [sp, #(104+0)]
   ldr r5, [sp, #(104+4)]
   cmp r4, #0
@@ -1897,8 +1966,11 @@ _gcry_aes_xts_enc_armv8_ce:
 
 .Lxts_enc_skip:
   pop {r4-r12,lr}
+  CFI_POP_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
   vpop {q4-q7}
+  CFI_VPOP_D8_D15();
   bx lr
+  CFI_ENDPROC();
 .size _gcry_aes_xts_enc_armv8_ce,.-_gcry_aes_xts_enc_armv8_ce;
 
 
@@ -1921,9 +1993,12 @@ _gcry_aes_xts_dec_armv8_ce:
    *    st+0: nblocks => r4
    *    st+4: nrounds => r5
    */
+  CFI_STARTPROC();
 
   vpush {q4-q7}
+  CFI_VPUSH_D8_D15();
   push {r4-r12,lr} /* 4*16 + 4*10 = 104b */
+  CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
   ldr r4, [sp, #(104+0)]
   ldr r5, [sp, #(104+4)]
   cmp r4, #0
@@ -2053,8 +2128,11 @@ _gcry_aes_xts_dec_armv8_ce:
 
 .Lxts_dec_skip:
   pop {r4-r12,lr}
+  CFI_POP_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
   vpop {q4-q7}
+  CFI_VPOP_D8_D15();
   bx lr
+  CFI_ENDPROC();
 .size _gcry_aes_xts_dec_armv8_ce,.-_gcry_aes_xts_dec_armv8_ce;
 
 
@@ -2068,6 +2146,7 @@ _gcry_aes_sbox4_armv8_ce:
   /* See "Gouvêa, C. P. L. & López, J. Implementing GCM on ARMv8. Topics in
    * Cryptology — CT-RSA 2015" for details.
    */
+  CFI_STARTPROC();
   vmov.i8 q0, #0x52
   vmov.i8 q1, #0
   vmov s0, r0
@@ -2077,6 +2156,7 @@ _gcry_aes_sbox4_armv8_ce:
   vmov r0, s0
   CLEAR_REG(q0)
   bx lr
+  CFI_ENDPROC();
 .size _gcry_aes_sbox4_armv8_ce,.-_gcry_aes_sbox4_armv8_ce;
 
 
@@ -2087,11 +2167,13 @@ _gcry_aes_sbox4_armv8_ce:
 .globl _gcry_aes_invmixcol_armv8_ce
 .type  _gcry_aes_invmixcol_armv8_ce,%function;
 _gcry_aes_invmixcol_armv8_ce:
+  CFI_STARTPROC();
   vld1.8 {q0}, [r1]
   aesimc.8 q0, q0
   vst1.8 {q0}, [r0]
   CLEAR_REG(q0)
   bx lr
+  CFI_ENDPROC();
 .size _gcry_aes_invmixcol_armv8_ce,.-_gcry_aes_invmixcol_armv8_ce;
 
 #endif

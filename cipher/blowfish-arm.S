@@ -23,6 +23,8 @@
 #if defined(__ARMEL__)
 #ifdef HAVE_COMPATIBLE_GCC_ARM_PLATFORM_AS
 
+#include "asm-common-arm.h"
+
 .text
 
 .syntax unified
@@ -250,7 +252,9 @@ __blowfish_enc_blk1:
 	 * output:
 	 *	[RR0, RL0]: dst
 	 */
+	CFI_STARTPROC();
 	push {lr};
+	CFI_PUSH_REGS(lr);
 
 	add CTXs1, CTXs0, #(s1 - s0);
 	add CTXs2, CTXs0, #(s2 - s0);
@@ -269,6 +273,7 @@ __blowfish_enc_blk1:
 	add_roundkey_enc();
 
 	pop {pc};
+	CFI_ENDPROC();
 .size __blowfish_enc_blk1,.-__blowfish_enc_blk1;
 
 .align 8
@@ -281,7 +286,10 @@ _gcry_blowfish_arm_do_encrypt:
 	 *	r1: u32 *ret_xl
 	 *	r2: u32 *ret_xr
 	 */
+	CFI_STARTPROC();
 	push {r2, r4-r11, ip, lr};
+	CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
+	CFI_ADJUST_CFA_OFFSET(4);
 
 	ldr RL0, [r1];
 	ldr RR0, [r2];
@@ -289,10 +297,12 @@ _gcry_blowfish_arm_do_encrypt:
 	bl __blowfish_enc_blk1;
 
 	pop {r2};
+	CFI_ADJUST_CFA_OFFSET(-4);
 	str RR0, [r1];
 	str RL0, [r2];
 
 	pop {r4-r11, ip, pc};
+	CFI_ENDPROC();
 .size _gcry_blowfish_arm_do_encrypt,.-_gcry_blowfish_arm_do_encrypt;
 
 .align 3
@@ -305,7 +315,9 @@ _gcry_blowfish_arm_encrypt_block:
 	 *	r1: dst
 	 *	r2: src
 	 */
+	CFI_STARTPROC();
 	push {r4-r11, ip, lr};
+	CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
 
 	read_block(r2, 0, RL0, RR0, RT0);
 
@@ -314,6 +326,7 @@ _gcry_blowfish_arm_encrypt_block:
 	write_block(r1, 0, RR0, RL0, RT0, RT1);
 
 	pop {r4-r11, ip, pc};
+	CFI_ENDPROC();
 .size _gcry_blowfish_arm_encrypt_block,.-_gcry_blowfish_arm_encrypt_block;
 
 .align 3
@@ -326,7 +339,9 @@ _gcry_blowfish_arm_decrypt_block:
 	 *	r1: dst
 	 *	r2: src
 	 */
+	CFI_STARTPROC();
 	push {r4-r11, ip, lr};
+	CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
 
 	add CTXs1, CTXs0, #(s1 - s0);
 	add CTXs2, CTXs0, #(s2 - s0);
@@ -349,6 +364,7 @@ _gcry_blowfish_arm_decrypt_block:
 	write_block(r1, 0, RR0, RL0, RT0, RT1);
 
 	pop {r4-r11, ip, pc};
+	CFI_ENDPROC();
 .size _gcry_blowfish_arm_decrypt_block,.-_gcry_blowfish_arm_decrypt_block;
 
 /***********************************************************************
@@ -548,7 +564,9 @@ _gcry_blowfish_arm_enc_blk2:
 	 * output:
 	 *	[RR0, RL0], [RR1, RL1]: dst
 	 */
+	CFI_STARTPROC();
 	push {RT0,lr};
+	CFI_PUSH_REGS(RT0, lr);
 
 	add CTXs2, CTXs0, #(s2 - s0);
 	mov RMASK, #(0xff << 2); /* byte mask */
@@ -569,6 +587,7 @@ _gcry_blowfish_arm_enc_blk2:
 	host_to_be(RL1, RT0);
 
 	pop {RT0,pc};
+	CFI_ENDPROC();
 .size _gcry_blowfish_arm_enc_blk2,.-_gcry_blowfish_arm_enc_blk2;
 
 .align 3
@@ -582,7 +601,10 @@ _gcry_blowfish_arm_cfb_dec:
 	 *	r2: src (2 blocks)
 	 *	r3: iv (64bit)
 	 */
+	CFI_STARTPROC();
 	push {r2, r4-r11, ip, lr};
+	CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
+	CFI_ADJUST_CFA_OFFSET(4);
 
 	mov lr, r3;
 
@@ -601,6 +623,7 @@ _gcry_blowfish_arm_cfb_dec:
 
 	/* r1: dst, r0: src */
 	pop {r0};
+	CFI_ADJUST_CFA_OFFSET(-4);
 
 	/* dst = src ^ result */
 	read_block2_host(r0, r5, r6, r7, r8, lr);
@@ -612,6 +635,7 @@ _gcry_blowfish_arm_cfb_dec:
 
 	pop {r4-r11, ip, pc};
 .ltorg
+	CFI_ENDPROC();
 .size _gcry_blowfish_arm_cfb_dec,.-_gcry_blowfish_arm_cfb_dec;
 
 .align 3
@@ -625,7 +649,10 @@ _gcry_blowfish_arm_ctr_enc:
 	 *	r2: src (2 blocks)
 	 *	r3: iv (64bit, big-endian)
 	 */
+	CFI_STARTPROC();
 	push {r2, r4-r11, ip, lr};
+	CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
+	CFI_ADJUST_CFA_OFFSET(4);
 
 	mov lr, r3;
 
@@ -646,6 +673,7 @@ _gcry_blowfish_arm_ctr_enc:
 
 	/* r1: dst, r0: src */
 	pop {r0};
+	CFI_ADJUST_CFA_OFFSET(-4);
 
 	/* XOR key-stream with plaintext */
 	read_block2_host(r0, r5, r6, r7, r8, lr);
@@ -657,6 +685,7 @@ _gcry_blowfish_arm_ctr_enc:
 
 	pop {r4-r11, ip, pc};
 .ltorg
+	CFI_ENDPROC();
 .size _gcry_blowfish_arm_ctr_enc,.-_gcry_blowfish_arm_ctr_enc;
 
 .align 3
@@ -669,6 +698,11 @@ _gcry_blowfish_arm_dec_blk2:
 	 * output:
 	 *	[RR0, RL0], [RR1, RL1]: dst
 	 */
+	CFI_STARTPROC();
+	/* Runs in stack frame of cbc_dec. */
+	CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
+	CFI_ADJUST_CFA_OFFSET(8);
+
 	add CTXs2, CTXs0, #(s2 - s0);
 	mov RMASK, #(0xff << 2); /* byte mask */
 
@@ -689,6 +723,7 @@ _gcry_blowfish_arm_dec_blk2:
 
 	b .Ldec_cbc_tail;
 .ltorg
+	CFI_ENDPROC();
 .size _gcry_blowfish_arm_dec_blk2,.-_gcry_blowfish_arm_dec_blk2;
 
 .align 3
@@ -702,7 +737,10 @@ _gcry_blowfish_arm_cbc_dec:
 	 *	r2: src (2 blocks)
 	 *	r3: iv (64bit)
 	 */
+	CFI_STARTPROC();
 	push {r2-r11, ip, lr};
+	CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
+	CFI_ADJUST_CFA_OFFSET(8);
 
 	read_block2(r2, RL0, RR0, RL1, RR1, RT0);
 
@@ -714,6 +752,7 @@ _gcry_blowfish_arm_cbc_dec:
 
 	/* r0: src, r1: dst, r2: iv */
 	pop {r0, r2};
+	CFI_ADJUST_CFA_OFFSET(-8);
 
 	/* load IV+1 (src[0]) to r7:r8. Might be unaligned. */
 	read_block_host(r0, 0, r7, r8, r5);
@@ -737,6 +776,7 @@ _gcry_blowfish_arm_cbc_dec:
 
 	pop {r4-r11, ip, pc};
 .ltorg
+	CFI_ENDPROC();
 .size _gcry_blowfish_arm_cbc_dec,.-_gcry_blowfish_arm_cbc_dec;
 
 #endif /*HAVE_COMPATIBLE_GCC_AMD64_PLATFORM_AS*/

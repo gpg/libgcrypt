@@ -24,6 +24,8 @@
     defined(HAVE_COMPATIBLE_GCC_ARM_PLATFORM_AS) && \
     defined(HAVE_GCC_INLINE_ASM_NEON)
 
+#include "asm-common-arm.h"
+
 .text
 
 .syntax unified
@@ -433,6 +435,7 @@ __serpent_enc_blk8:
 	 *	RA4, RA1, RA2, RA0, RB4, RB1, RB2, RB0: eight parallel
 	 * 						ciphertext blocks
 	 */
+	CFI_STARTPROC();
 
 	transpose_4x4(RA0, RA1, RA2, RA3);
 	BLOCK_LOAD_KEY_ENC ();
@@ -507,6 +510,7 @@ __serpent_enc_blk8:
 	transpose_4x4(RB4, RB1, RB2, RB0);
 
 	bx lr;
+	CFI_ENDPROC();
 .size __serpent_enc_blk8,.-__serpent_enc_blk8;
 
 .align 3
@@ -520,6 +524,7 @@ __serpent_dec_blk8:
 	 *	RA0, RA1, RA2, RA3, RB0, RB1, RB2, RB3: eight parallel plaintext
 	 *						blocks
 	 */
+	CFI_STARTPROC();
 
 	add RROUND, RROUND, #(32*16);
 
@@ -598,6 +603,7 @@ __serpent_dec_blk8:
 	transpose_4x4(RB0, RB1, RB2, RB3);
 
 	bx lr;
+	CFI_ENDPROC();
 .size __serpent_dec_blk8,.-__serpent_dec_blk8;
 
 .align 3
@@ -610,9 +616,12 @@ _gcry_serpent_neon_blk8:
 	 *	r2: src (8 blocks)
 	 *	r3: encrypt
 	 */
+	CFI_STARTPROC();
 
 	push {lr};
+	CFI_PUSH_REGS(lr);
 	vpush {RA4-RB2};
+	CFI_VPUSH_D8_D15();
 
 	cmp r3, #0
 
@@ -645,6 +654,7 @@ _gcry_serpent_neon_blk8:
 	veor RA3, RA3;
 
 	vpop {RA4-RB2};
+	CFI_VPOP_D8_D15();
 
 	veor RB3, RB3;
 	veor RB4, RB4;
@@ -654,6 +664,7 @@ _gcry_serpent_neon_blk8:
 	veor RT3, RT3;
 
 	pop {pc};
+	CFI_ENDPROC();
 .size _gcry_serpent_neon_blk8,.-_gcry_serpent_neon_blk8;
 
 .align 3
@@ -666,11 +677,14 @@ _gcry_serpent_neon_ctr_enc:
 	 *	r2: src (8 blocks)
 	 *	r3: iv
 	 */
+	CFI_STARTPROC();
 
 	vmov.u8 RT1d0, #0xff; /* u64: -1 */
 	push {r4,lr};
+	CFI_PUSH_REGS(r4, lr);
 	vadd.u64 RT2d0, RT1d0, RT1d0; /* u64: -2 */
 	vpush {RA4-RB2};
+	CFI_VPUSH_D8_D15();
 
 	/* load IV and byteswap */
 	vld1.8 {RA0}, [r3];
@@ -747,12 +761,14 @@ _gcry_serpent_neon_ctr_enc:
 	vst1.8 {RB0}, [r1]!;
 
 	vpop {RA4-RB2};
+	CFI_VPOP_D8_D15();
 
 	/* clear the used registers */
 	veor RA3, RA3;
 	veor RB3, RB3;
 
 	pop {r4,pc};
+	CFI_ENDPROC();
 .size _gcry_serpent_neon_ctr_enc,.-_gcry_serpent_neon_ctr_enc;
 
 .align 3
@@ -765,9 +781,12 @@ _gcry_serpent_neon_cfb_dec:
 	 *	r2: src (8 blocks)
 	 *	r3: iv
 	 */
+	CFI_STARTPROC();
 
 	push {lr};
+	CFI_PUSH_REGS(lr);
 	vpush {RA4-RB2};
+	CFI_VPUSH_D8_D15();
 
 	/* Load input */
 	vld1.8 {RA0}, [r3];
@@ -816,12 +835,14 @@ _gcry_serpent_neon_cfb_dec:
 	vst1.8 {RB0}, [r1]!;
 
 	vpop {RA4-RB2};
+	CFI_VPOP_D8_D15();
 
 	/* clear the used registers */
 	veor RA3, RA3;
 	veor RB3, RB3;
 
 	pop {pc};
+	CFI_ENDPROC();
 .size _gcry_serpent_neon_cfb_dec,.-_gcry_serpent_neon_cfb_dec;
 
 .align 3
@@ -834,9 +855,12 @@ _gcry_serpent_neon_cbc_dec:
 	 *	r2: src (8 blocks)
 	 *	r3: iv
 	 */
+	CFI_STARTPROC();
 
 	push {lr};
+	CFI_PUSH_REGS(lr);
 	vpush {RA4-RB2};
+	CFI_VPUSH_D8_D15();
 
 	vld1.8 {RA0, RA1}, [r2]!;
 	vld1.8 {RA2, RA3}, [r2]!;
@@ -876,11 +900,13 @@ _gcry_serpent_neon_cbc_dec:
 	veor RB3, RB3;
 
 	vpop {RA4-RB2};
+	CFI_VPOP_D8_D15();
 
 	/* clear the used registers */
 	veor RB4, RB4;
 
 	pop {pc};
+	CFI_ENDPROC();
 .size _gcry_serpent_neon_cbc_dec,.-_gcry_serpent_neon_cbc_dec;
 
 .align 3
@@ -895,11 +921,14 @@ _gcry_serpent_neon_ocb_enc:
 	 *	sp+0: checksum
 	 *	sp+4: L pointers (void *L[8])
 	 */
+	CFI_STARTPROC();
 
 	push {r4-r11, ip, lr};
+	CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
 	add ip, sp, #(10*4);
 
 	vpush {RA4-RB2};
+	CFI_VPUSH_D8_D15();
 
 	ldm ip, {r4, lr};
 
@@ -961,12 +990,14 @@ _gcry_serpent_neon_ocb_enc:
 	vst1.8 {RT2, RT3}, [r2]!;
 
 	vpop {RA4-RB2};
+	CFI_VPOP_D8_D15();
 
 	/* clear the used registers */
 	veor RA3, RA3;
 	veor RB3, RB3;
 
 	pop {r4-r11, ip, pc};
+	CFI_ENDPROC();
 .size _gcry_serpent_neon_ocb_enc,.-_gcry_serpent_neon_ocb_enc;
 
 .align 3
@@ -981,11 +1012,14 @@ _gcry_serpent_neon_ocb_dec:
 	 *	sp+0: checksum
 	 *	sp+4: L pointers (void *L[8])
 	 */
+	CFI_STARTPROC();
 
 	push {r4-r11, ip, lr};
+	CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
 	add ip, sp, #(10*4);
 
 	vpush {RA4-RB2};
+	CFI_VPUSH_D8_D15();
 
 	ldm ip, {r4, lr};
 
@@ -1056,11 +1090,13 @@ _gcry_serpent_neon_ocb_dec:
 	vst1.8 {RA4}, [r4];
 
 	vpop {RA4-RB2};
+	CFI_VPOP_D8_D15();
 
 	/* clear the used registers */
 	veor RB4, RB4;
 
 	pop {r4-r11, ip, pc};
+	CFI_ENDPROC();
 .size _gcry_serpent_neon_ocb_dec,.-_gcry_serpent_neon_ocb_dec;
 
 .align 3
@@ -1074,11 +1110,14 @@ _gcry_serpent_neon_ocb_auth:
 	 *	r3  : checksum
 	 *	sp+0: L pointers (void *L[8])
 	 */
+	CFI_STARTPROC();
 
 	push {r5-r11, ip, lr};
+	CFI_PUSH_REGS(r5, r6, r7, r8, r9, r10, r11, ip, lr);
 	ldr lr, [sp, #(9*4)];
 
 	vpush {RA4-RB2};
+	CFI_VPUSH_D8_D15();
 
 	vld1.8 {RT0}, [r2];
 
@@ -1130,12 +1169,14 @@ _gcry_serpent_neon_ocb_auth:
 	vst1.8 {RA0}, [r3];
 
 	vpop {RA4-RB2};
+	CFI_VPOP_D8_D15();
 
 	/* clear the used registers */
 	veor RA3, RA3;
 	veor RB3, RB3;
 
 	pop {r5-r11, ip, pc};
+	CFI_ENDPROC();
 .size _gcry_serpent_neon_ocb_auth,.-_gcry_serpent_neon_ocb_auth;
 
 #endif

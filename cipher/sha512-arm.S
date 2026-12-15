@@ -22,6 +22,8 @@
 #if defined(__ARMEL__)
 #ifdef HAVE_COMPATIBLE_GCC_ARM_PLATFORM_AS
 
+#include "asm-common-arm.h"
+
 .text
 
 .syntax unified
@@ -305,8 +307,11 @@ _gcry_sha512_transform_arm:
 	 *	r2: u64 k[] constants
 	 *	r3: nblks
 	 */
+	CFI_STARTPROC();
 	push {r4-r11, ip, lr};
+	CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
 	sub sp, sp, #STACK_MAX;
+	CFI_ADJUST_CFA_OFFSET(STACK_MAX);
 	movs RWlo, r3;
 	str r0, [sp, #(ctx)];
 
@@ -457,7 +462,9 @@ _gcry_sha512_transform_arm:
 	mov r0, #STACK_MAX;
 __out:
 	add sp, sp, #STACK_MAX;
+	CFI_ADJUST_CFA_OFFSET(-STACK_MAX);
 	pop {r4-r11, ip, pc};
+	CFI_ENDPROC();
 .size _gcry_sha512_transform_arm,.-_gcry_sha512_transform_arm;
 
 #endif

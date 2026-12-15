@@ -23,6 +23,8 @@
 #if defined(__ARMEL__)
 #ifdef HAVE_COMPATIBLE_GCC_ARM_PLATFORM_AS
 
+#include "asm-common-arm.h"
+
 .text
 
 .syntax unified
@@ -222,7 +224,9 @@ _gcry_aes_arm_encrypt_block:
 	 *	r3: number of rounds.. 10, 12 or 14
 	 *      st+0: encryption table
 	 */
+	CFI_STARTPROC();
 	push {r4-r11, ip, lr};
+	CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
 
 	/* read input block */
 
@@ -249,6 +253,7 @@ _gcry_aes_arm_encrypt_block:
 2:
 	ldr     RTAB, [sp, #40];
 	sub	sp, #16;
+	CFI_ADJUST_CFA_OFFSET(16);
 
 	str	r1, [sp, #4];		/* dst */
 	mov	RMASK, #0xff;
@@ -273,7 +278,9 @@ _gcry_aes_arm_encrypt_block:
 
 .Lenc_done:
 	ldr	RT0, [sp, #4];		/* dst */
+	CFI_REMEMBER_STATE();
 	add	sp, #16;
+	CFI_ADJUST_CFA_OFFSET(-16);
 
 	/* store output block */
 
@@ -304,6 +311,7 @@ _gcry_aes_arm_encrypt_block:
 	pop {r4-r11, ip, pc};
 
 .ltorg
+	CFI_RESTORE_STATE();
 .Lenc_not_128:
 	beq .Lenc_192
 
@@ -324,6 +332,7 @@ _gcry_aes_arm_encrypt_block:
 	lastencround(11, RNA, RNB, RNC, RND, RA, RB, RC, RD);
 
 	b .Lenc_done;
+	CFI_ENDPROC();
 .size _gcry_aes_arm_encrypt_block,.-_gcry_aes_arm_encrypt_block;
 
 #define addroundkey_dec(round, ra, rb, rc, rd, rna, rnb, rnc, rnd) \
@@ -479,7 +488,9 @@ _gcry_aes_arm_decrypt_block:
 	 *	r3: number of rounds.. 10, 12 or 14
 	 *      st+0: decryption table
 	 */
+	CFI_STARTPROC();
 	push {r4-r11, ip, lr};
+	CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
 
 	/* read input block */
 
@@ -506,6 +517,7 @@ _gcry_aes_arm_decrypt_block:
 2:
 	ldr     RTAB, [sp, #40];
 	sub	sp, #16;
+	CFI_ADJUST_CFA_OFFSET(16);
 
 	mov	RMASK, #0xff;
 	str	r1, [sp, #4];		/* dst */
@@ -527,7 +539,9 @@ _gcry_aes_arm_decrypt_block:
 	lastdecround(0, RNA, RNB, RNC, RND, RA, RB, RC, RD);
 
 	ldr	RT0, [sp, #4];		/* dst */
+	CFI_REMEMBER_STATE();
 	add	sp, #16;
+	CFI_ADJUST_CFA_OFFSET(-16);
 
 	/* store output block */
 
@@ -557,6 +571,7 @@ _gcry_aes_arm_decrypt_block:
 	pop {r4-r11, ip, pc};
 
 .ltorg
+	CFI_RESTORE_STATE();
 .Ldec_256:
 	beq .Ldec_192;
 
@@ -575,6 +590,7 @@ _gcry_aes_arm_decrypt_block:
 	decround(9, RA, RB, RC, RD, RNA, RNB, RNC, RND, preload_first_key);
 
 	b .Ldec_tail;
+	CFI_ENDPROC();
 .size _gcry_aes_arm_decrypt_block,.-_gcry_aes_arm_decrypt_block;
 
 #endif /*HAVE_COMPATIBLE_GCC_ARM_PLATFORM_AS*/

@@ -24,6 +24,8 @@
     defined(HAVE_COMPATIBLE_GCC_ARM_PLATFORM_AS) && \
     defined(HAVE_GCC_INLINE_ASM_NEON)
 
+#include "asm-common-arm.h"
+
 .text
 
 .syntax unified
@@ -292,7 +294,9 @@ _gcry_sha512_transform_armv7_neon:
 	 *	r2: u64 k[] constants
 	 *	r3: nblks
 	 */
+	CFI_STARTPROC();
 	push {lr};
+	CFI_PUSH_REGS(lr);
 
 	mov lr, #0;
 
@@ -321,6 +325,7 @@ _gcry_sha512_transform_armv7_neon:
 
 	/* EABI says that d8-d15 must be preserved by callee. */
 	vpush {RT0-RT7};
+	CFI_VPUSH_D8_D15();
 
 .Loop:
 	rounds2_0_63(RA, RB, RC, RD, RE, RF, RG, RH, RW0, RW1, RW01q, RW2, RW23q, RW1415q, RW9, RW10, dummy, _);
@@ -439,6 +444,7 @@ _gcry_sha512_transform_armv7_neon:
 	CLEAR_REG(RW1415q);
 	/* d8-d15 */
 	vpop {RT0-RT7};
+	CFI_VPOP_D8_D15();
 	/* d0-d7 (q0-q3) */
 	CLEAR_REG(q0);
 	CLEAR_REG(q1);
@@ -447,6 +453,7 @@ _gcry_sha512_transform_armv7_neon:
 
 	eor r0, r0;
 	pop {pc};
+	CFI_ENDPROC();
 .size _gcry_sha512_transform_armv7_neon,.-_gcry_sha512_transform_armv7_neon;
 
 #endif

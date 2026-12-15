@@ -23,6 +23,8 @@
     defined(HAVE_COMPATIBLE_GCC_ARM_PLATFORM_AS) && \
     defined(HAVE_GCC_INLINE_ASM_NEON)
 
+#include "asm-common-arm.h"
+
 .syntax unified
 .fpu neon
 .arm
@@ -229,12 +231,15 @@ _gcry_ghash_armv7_neon:
    *    r2: buf
    *    r3: nblocks
    */
+  CFI_STARTPROC();
   push {r4-r6, lr}
+  CFI_PUSH_REGS(r4, r5, r6, lr);
 
   cmp r3, #0
   beq .Ldo_nothing
 
   vpush {q4-q7}
+  CFI_VPUSH_D8_D15();
 
   vld1.64 {rhash}, [r1]
   vld1.64 {rh1}, [r0]
@@ -288,10 +293,12 @@ _gcry_ghash_armv7_neon:
   CLEAR_REG(rhash)
 
   vpop {q4-q7}
+  CFI_VPOP_D8_D15();
 
 .Ldo_nothing:
   mov r0, #0
   pop {r4-r6, pc}
+  CFI_ENDPROC();
 .size _gcry_ghash_armv7_neon,.-_gcry_ghash_armv7_neon;
 
 
@@ -305,8 +312,10 @@ _gcry_ghash_setup_armv7_neon:
   /* input:
    *	r0: gcm_key
    */
+  CFI_STARTPROC();
 
   vpush {q4-q7}
+  CFI_VPUSH_D8_D15();
 
   GET_DATA_POINTER(r2, .Lrconst64, r3)
 
@@ -337,7 +346,9 @@ _gcry_ghash_setup_armv7_neon:
   CLEAR_REG(rbuf1)
   CLEAR_REG(rrconst)
   vpop {q4-q7}
+  CFI_VPOP_D8_D15();
   bx lr
+  CFI_ENDPROC();
 .size _gcry_ghash_setup_armv7_neon,.-_gcry_ghash_setup_armv7_neon;
 
 #endif

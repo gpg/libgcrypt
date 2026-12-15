@@ -23,6 +23,8 @@
 #if defined(__ARMEL__)
 #ifdef HAVE_COMPATIBLE_GCC_ARM_PLATFORM_AS
 
+#include "asm-common-arm.h"
+
 .text
 
 .syntax unified
@@ -271,7 +273,10 @@ _gcry_cast5_arm_encrypt_block:
 	 *	r1: dst
 	 *	r2: src
 	 */
+	CFI_STARTPROC();
 	push {r1, r4-r11, ip, lr};
+	CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
+	CFI_ADJUST_CFA_OFFSET(4);
 
 	GET_DATA_POINTER(Rs1, _gcry_cast5_s1to4, Rs2);
 	mov RMASK, #(0xff << 2);
@@ -301,10 +306,12 @@ _gcry_cast5_arm_encrypt_block:
 	enc_round(15, F1, RR0, RL0, dummy, dummy, dummy);
 
 	ldr r1, [sp], #4;
+	CFI_ADJUST_CFA_OFFSET(-4);
 	write_block(r1, 0, RR0, RL0, RT0, RT1);
 
 	pop {r4-r11, ip, pc};
 .ltorg
+	CFI_ENDPROC();
 .size _gcry_cast5_arm_encrypt_block,.-_gcry_cast5_arm_encrypt_block;
 
 .align 3
@@ -317,7 +324,10 @@ _gcry_cast5_arm_decrypt_block:
 	 *	r1: dst
 	 *	r2: src
 	 */
+	CFI_STARTPROC();
 	push {r1, r4-r11, ip, lr};
+	CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
+	CFI_ADJUST_CFA_OFFSET(4);
 
 	GET_DATA_POINTER(Rs1, _gcry_cast5_s1to4, Rs2);
 	mov RMASK, #(0xff << 2);
@@ -347,10 +357,12 @@ _gcry_cast5_arm_decrypt_block:
 	dec_round(0, F1, RR0, RL0, dummy, dummy, dummy);
 
 	ldr r1, [sp], #4;
+	CFI_ADJUST_CFA_OFFSET(-4);
 	write_block(r1, 0, RR0, RL0, RT0, RT1);
 
 	pop {r4-r11, ip, pc};
 .ltorg
+	CFI_ENDPROC();
 .size _gcry_cast5_arm_decrypt_block,.-_gcry_cast5_arm_decrypt_block;
 
 /**********************************************************************
@@ -511,7 +523,9 @@ _gcry_cast5_arm_enc_blk2:
 	 * output:
 	 *	[RR0, RL0], [RR1, RL1]: dst
 	 */
+	CFI_STARTPROC();
 	push {lr};
+	CFI_PUSH_REGS(lr);
 
 	GET_DATA_POINTER(Rs1, _gcry_cast5_s1to4, Rs2);
 	mov RMASK, #(0xff << 2);
@@ -543,6 +557,7 @@ _gcry_cast5_arm_enc_blk2:
 
 	pop {pc};
 .ltorg
+	CFI_ENDPROC();
 .size _gcry_cast5_arm_enc_blk2,.-_gcry_cast5_arm_enc_blk2;
 
 .align 3
@@ -556,7 +571,10 @@ _gcry_cast5_arm_cfb_dec:
 	 *	r2: src (2 blocks)
 	 *	r3: iv (64bit)
 	 */
+	CFI_STARTPROC();
 	push {r1, r2, r4-r11, ip, lr};
+	CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
+	CFI_ADJUST_CFA_OFFSET(8);
 
 	mov lr, r3;
 
@@ -575,6 +593,7 @@ _gcry_cast5_arm_cfb_dec:
 
 	/* r0: dst, r1: src */
 	pop {r0, r1};
+	CFI_ADJUST_CFA_OFFSET(-8);
 
 	/* dst = src ^ result */
 	read_block2_host(r1, r5, r6, r7, r8, lr);
@@ -586,6 +605,7 @@ _gcry_cast5_arm_cfb_dec:
 
 	pop {r4-r11, ip, pc};
 .ltorg
+	CFI_ENDPROC();
 .size _gcry_cast5_arm_cfb_dec,.-_gcry_cast5_arm_cfb_dec;
 
 .align 3
@@ -599,7 +619,10 @@ _gcry_cast5_arm_ctr_enc:
 	 *	r2: src (2 blocks)
 	 *	r3: iv (64bit, big-endian)
 	 */
+	CFI_STARTPROC();
 	push {r1, r2, r4-r11, ip, lr};
+	CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
+	CFI_ADJUST_CFA_OFFSET(8);
 
 	mov lr, r3;
 
@@ -620,6 +643,7 @@ _gcry_cast5_arm_ctr_enc:
 
 	/* r0: dst, r1: src */
 	pop {r0, r1};
+	CFI_ADJUST_CFA_OFFSET(-8);
 
 	/* XOR key-stream with plaintext */
 	read_block2_host(r1, r5, r6, r7, r8, lr);
@@ -631,6 +655,7 @@ _gcry_cast5_arm_ctr_enc:
 
 	pop {r4-r11, ip, pc};
 .ltorg
+	CFI_ENDPROC();
 .size _gcry_cast5_arm_ctr_enc,.-_gcry_cast5_arm_ctr_enc;
 
 .align 3
@@ -643,6 +668,10 @@ _gcry_cast5_arm_dec_blk2:
 	 * output:
 	 *	[RR0, RL0], [RR1, RL1]: dst
 	 */
+	CFI_STARTPROC();
+	/* Runs in stack frame of cbc_dec. */
+	CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
+	CFI_ADJUST_CFA_OFFSET(12);
 
 	GET_DATA_POINTER(Rs1, _gcry_cast5_s1to4, Rs2);
 	mov RMASK, #(0xff << 2);
@@ -674,6 +703,7 @@ _gcry_cast5_arm_dec_blk2:
 
 	b .Ldec_cbc_tail;
 .ltorg
+	CFI_ENDPROC();
 .size _gcry_cast5_arm_dec_blk2,.-_gcry_cast5_arm_dec_blk2;
 
 .align 3
@@ -687,7 +717,10 @@ _gcry_cast5_arm_cbc_dec:
 	 *	r2: src (2 blocks)
 	 *	r3: iv (64bit)
 	 */
+	CFI_STARTPROC();
 	push {r1-r11, ip, lr};
+	CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
+	CFI_ADJUST_CFA_OFFSET(12);
 
 	read_block2(r2, RL0, RR0, RL1, RR1, RT0);
 
@@ -699,6 +732,7 @@ _gcry_cast5_arm_cbc_dec:
 
 	/* r0: dst, r1: src, r2: iv */
 	pop {r0-r2};
+	CFI_ADJUST_CFA_OFFSET(-12);
 
 	/* load IV+1 (src[0]) to r7:r8. Might be unaligned. */
 	read_block_host(r1, 0, r7, r8, r5);
@@ -722,6 +756,7 @@ _gcry_cast5_arm_cbc_dec:
 
 	pop {r4-r11, ip, pc};
 .ltorg
+	CFI_ENDPROC();
 .size _gcry_cast5_arm_cbc_dec,.-_gcry_cast5_arm_cbc_dec;
 
 #endif /*HAVE_COMPATIBLE_GCC_AMD64_PLATFORM_AS*/

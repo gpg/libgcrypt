@@ -23,6 +23,8 @@
     defined(HAVE_COMPATIBLE_GCC_ARM_PLATFORM_AS) && \
     defined(HAVE_GCC_INLINE_ASM_AARCH32_CRYPTO)
 
+#include "asm-common-arm.h"
+
 .syntax unified
 .arch armv8-a
 .fpu crypto-neon-fp-armv8
@@ -201,7 +203,9 @@ _gcry_ghash_armv8_ce_pmull:
    *    r3: nblocks
    *    %st+0: gcm_table
    */
+  CFI_STARTPROC();
   push {r4-r6, lr}
+  CFI_PUSH_REGS(r4, r5, r6, lr);
 
   cmp r3, #0
   beq .Ldo_nothing
@@ -224,6 +228,7 @@ _gcry_ghash_armv8_ce_pmull:
   add r6, r5, #32
 
   vpush {q4-q7}
+  CFI_VPUSH_D8_D15();
 
   vld1.64 {rh2-rh3}, [r5]
   vld1.64 {rh4}, [r6]
@@ -314,6 +319,7 @@ _gcry_ghash_armv8_ce_pmull:
               CLEAR_REG(rh4)))
 
   vpop {q4-q7}
+  CFI_VPOP_D8_D15();
 
   cmp r3, #0
   beq .Ldone
@@ -357,6 +363,7 @@ _gcry_ghash_armv8_ce_pmull:
 .Ldo_nothing:
   mov r0, #0
   pop {r4-r6, pc}
+  CFI_ENDPROC();
 .size _gcry_ghash_armv8_ce_pmull,.-_gcry_ghash_armv8_ce_pmull;
 
 
@@ -376,7 +383,9 @@ _gcry_polyval_armv8_ce_pmull:
    *    r3: nblocks
    *    %st+0: gcm_table
    */
+  CFI_STARTPROC();
   push {r4-r6, lr}
+  CFI_PUSH_REGS(r4, r5, r6, lr);
 
   cmp r3, #0
   beq .Lpolyval_do_nothing
@@ -399,6 +408,7 @@ _gcry_polyval_armv8_ce_pmull:
   add r6, r5, #32
 
   vpush {q4-q7}
+  CFI_VPUSH_D8_D15();
 
   vld1.64 {rh2-rh3}, [r5]
   vld1.64 {rh4}, [r6]
@@ -472,6 +482,7 @@ _gcry_polyval_armv8_ce_pmull:
               CLEAR_REG(rh4)))
 
   vpop {q4-q7}
+  CFI_VPOP_D8_D15();
 
   cmp r3, #0
   beq .Lpolyval_done
@@ -512,6 +523,7 @@ _gcry_polyval_armv8_ce_pmull:
 .Lpolyval_do_nothing:
   mov r0, #0
   pop {r4-r6, pc}
+  CFI_ENDPROC();
 .size _gcry_polyval_armv8_ce_pmull,.-_gcry_polyval_armv8_ce_pmull;
 
 
@@ -526,8 +538,10 @@ _gcry_ghash_setup_armv8_ce_pmull:
    *	r0: gcm_key
    *	r1: gcm_table
    */
+  CFI_STARTPROC();
 
   vpush {q4-q7}
+  CFI_VPUSH_D8_D15();
 
   GET_DATA_POINTER(r2, .Lrconst64, r3)
 
@@ -584,7 +598,9 @@ _gcry_ghash_setup_armv8_ce_pmull:
   CLEAR_REG(rbuf1)
   CLEAR_REG(rrconst)
   vpop {q4-q7}
+  CFI_VPOP_D8_D15();
   bx lr
+  CFI_ENDPROC();
 .size _gcry_ghash_setup_armv8_ce_pmull,.-_gcry_ghash_setup_armv8_ce_pmull;
 
 #endif

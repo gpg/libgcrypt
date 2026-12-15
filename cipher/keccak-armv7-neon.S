@@ -40,6 +40,8 @@
 @ and related or neighboring rights to the source code in this file.
 @ http://creativecommons.org/publicdomain/zero/1.0/
 
+#include "asm-common-arm.h"
+
 .text
 
 .syntax unified
@@ -337,6 +339,7 @@
 .p2align 3
 .type  KeccakF_armv7a_neon_asm,%function;
 KeccakF_armv7a_neon_asm:  @
+    CFI_STARTPROC();
 
 .LroundLoop:
 
@@ -371,6 +374,7 @@ KeccakF_armv7a_neon_asm:  @
     bx    lr
 .p2align 2
 .ltorg
+    CFI_ENDPROC();
 .size KeccakF_armv7a_neon_asm,.-KeccakF_armv7a_neon_asm;
 
 
@@ -380,9 +384,13 @@ KeccakF_armv7a_neon_asm:  @
 .type  _gcry_keccak_permute_armv7_neon,%function;
 _gcry_keccak_permute_armv7_neon:
 
+    CFI_STARTPROC();
     push   {ip, lr}
+    CFI_PUSH_REGS(ip, lr);
     vpush  {q4-q7}
+    CFI_VPUSH_D8_D15();
     sub    sp,sp, #5*8
+    CFI_ADJUST_CFA_OFFSET(5*8);
 
     vldr.64  d0,  [r0, #0*8]
     vldr.64  d12, [r0, #1*8]
@@ -429,6 +437,7 @@ _gcry_keccak_permute_armv7_neon:
     bl KeccakF_armv7a_neon_asm
 
     vpop.64  { d0- d4 }
+    CFI_ADJUST_CFA_OFFSET(-5*8);
 
     vstr.64  d0,  [r1, #0*8]
     vstr.64  d12, [r1, #1*8]
@@ -462,9 +471,11 @@ _gcry_keccak_permute_armv7_neon:
 
     mov   r0, #112
     vpop  {q4-q7}
+    CFI_VPOP_D8_D15();
     pop   {ip, pc}
 .p2align 2
 .ltorg
+    CFI_ENDPROC();
 .size _gcry_keccak_permute_armv7_neon,.-_gcry_keccak_permute_armv7_neon;
 
 @//unsigned _gcry_keccak_absorb_lanes64_armv7_neon(u64 *state, @r4
@@ -477,16 +488,19 @@ _gcry_keccak_permute_armv7_neon:
 .type  _gcry_keccak_absorb_lanes64_armv7_neon,%function;
 _gcry_keccak_absorb_lanes64_armv7_neon:
 
+    CFI_STARTPROC();
     cmp    r3, #0	@ nlanes == 0
     itt eq
     moveq  r0, #0
     bxeq   lr
 
     push   {r4-r5, ip, lr}
+    CFI_PUSH_REGS(r4, r5, ip, lr);
     beq    .Lout
     mov    r4, r0
     ldr    r5, [sp, #(4*4)]
     vpush  {q4-q7}
+    CFI_VPUSH_D8_D15();
 
     @ load state
     vldr.64  d0,  [r4, #0*8]
@@ -555,6 +569,7 @@ _gcry_keccak_absorb_lanes64_armv7_neon:
     blo .Llanes_loop
 
     sub    sp,sp, #5*8
+    CFI_ADJUST_CFA_OFFSET(5*8);
 
     vld1.64 {d5-d8}, [r2]!
     veor d0,  d5
@@ -601,6 +616,7 @@ _gcry_keccak_absorb_lanes64_armv7_neon:
 
     subs r3, #21	@ nlanes -= 21
     vpop.64  { d0-d4 }
+    CFI_ADJUST_CFA_OFFSET(-5*8);
 
     beq .Ldone
 
@@ -614,6 +630,7 @@ _gcry_keccak_absorb_lanes64_armv7_neon:
     blo .Llanes_loop
 
     sub    sp,sp, #5*8
+    CFI_ADJUST_CFA_OFFSET(5*8);
 
     vld1.64 {d5-d8}, [r2]!
     veor d0,  d5
@@ -655,6 +672,7 @@ _gcry_keccak_absorb_lanes64_armv7_neon:
 
     subs r3, #18	@ nlanes -= 18
     vpop.64  { d0-d4 }
+    CFI_ADJUST_CFA_OFFSET(-5*8);
 
     beq .Ldone
 
@@ -668,6 +686,7 @@ _gcry_keccak_absorb_lanes64_armv7_neon:
     blo .Llanes_loop
 
     sub    sp,sp, #5*8
+    CFI_ADJUST_CFA_OFFSET(5*8);
 
     vld1.64 {d5-d8}, [r2]!
     veor d0,  d5
@@ -708,6 +727,7 @@ _gcry_keccak_absorb_lanes64_armv7_neon:
 
     subs r3, #17	@ nlanes -= 17
     vpop.64  { d0-d4 }
+    CFI_ADJUST_CFA_OFFSET(-5*8);
 
     beq .Ldone
 
@@ -721,6 +741,7 @@ _gcry_keccak_absorb_lanes64_armv7_neon:
     blo .Llanes_loop
 
     sub    sp,sp, #5*8
+    CFI_ADJUST_CFA_OFFSET(5*8);
 
     vld1.64 {d5-d8}, [r2]!
     veor d0,  d5
@@ -755,6 +776,7 @@ _gcry_keccak_absorb_lanes64_armv7_neon:
 
     subs r3, #13	@ nlanes -= 13
     vpop.64  { d0-d4 }
+    CFI_ADJUST_CFA_OFFSET(-5*8);
 
     beq .Ldone
 
@@ -768,6 +790,7 @@ _gcry_keccak_absorb_lanes64_armv7_neon:
     blo .Llanes_loop
 
     sub    sp,sp, #5*8
+    CFI_ADJUST_CFA_OFFSET(5*8);
 
     vld1.64 {d5-d8}, [r2]!
     veor d0,  d5
@@ -796,6 +819,7 @@ _gcry_keccak_absorb_lanes64_armv7_neon:
 
     subs r3, #9		@ nlanes -= 9
     vpop.64  { d0-d4 }
+    CFI_ADJUST_CFA_OFFSET(-5*8);
 
     beq .Ldone
 
@@ -881,6 +905,7 @@ _gcry_keccak_absorb_lanes64_armv7_neon:
 .Llanes_permute:
 
     sub    sp,sp, #5*8
+    CFI_ADJUST_CFA_OFFSET(5*8);
     vstr.64  d0, [sp, #Aba]
     vstr.64  d1, [sp, #Aga]
     veor.64 q0, q0, q1
@@ -896,6 +921,7 @@ _gcry_keccak_absorb_lanes64_armv7_neon:
     subs r3, #1
 
     vpop.64  { d0-d4 }
+    CFI_ADJUST_CFA_OFFSET(-5*8);
 
     beq  .Ldone
 
@@ -936,10 +962,12 @@ _gcry_keccak_absorb_lanes64_armv7_neon:
 
     mov   r0, #120
     vpop  {q4-q7}
+    CFI_VPOP_D8_D15();
 .Lout:
     pop   {r4-r5, ip, pc}
 .p2align 2
 .ltorg
+    CFI_ENDPROC();
 .size _gcry_keccak_absorb_lanes64_armv7_neon,.-_gcry_keccak_absorb_lanes64_armv7_neon;
 
 #endif

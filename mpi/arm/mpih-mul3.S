@@ -23,6 +23,7 @@
 
 #include "sysdep.h"
 #include "asm-syntax.h"
+#include "asm-common-arm.h"
 
 .syntax unified
 .arm
@@ -40,7 +41,9 @@
 .globl _gcry_mpih_submul_1
 .type  _gcry_mpih_submul_1,%function
 _gcry_mpih_submul_1:
+	CFI_STARTPROC();
 	push	{r4, r5, r6, r8, r9, r10, lr};
+	CFI_PUSH_REGS(r4, r5, r6, r8, r9, r10, lr);
 	mov	lr, #0;
 	cmp	r0, #0; /* prepare carry flag for sbc */
 
@@ -97,4 +100,5 @@ _gcry_mpih_submul_1:
 	movcc	r2, #1;
 	add	r0, lr, r2;
 	pop	{r4, r5, r6, r8, r9, r10, pc};
+	CFI_ENDPROC();
 .size _gcry_mpih_submul_1,.-_gcry_mpih_submul_1;

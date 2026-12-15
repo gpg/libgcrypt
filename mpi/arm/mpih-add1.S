@@ -23,6 +23,7 @@
 
 #include "sysdep.h"
 #include "asm-syntax.h"
+#include "asm-common-arm.h"
 
 .syntax unified
 .arm
@@ -40,7 +41,9 @@
 .globl _gcry_mpih_add_n
 .type  _gcry_mpih_add_n,%function
 _gcry_mpih_add_n:
+	CFI_STARTPROC();
 	push	{r4, r5, r6, r7, r8, r9, r10, lr};
+	CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, lr);
 	cmn	r0, #0; /* clear carry flag */
 
 	tst	r3, #3;
@@ -73,4 +76,5 @@ _gcry_mpih_add_n:
 .Lend:
 	adc	r0, r3, #0;
 	pop	{r4, r5, r6, r7, r8, r9, r10, pc};
+	CFI_ENDPROC();
 .size _gcry_mpih_add_n,.-_gcry_mpih_add_n;

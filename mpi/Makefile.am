@@ -181,4 +181,5 @@ libmpi_la_SOURCES = longlong.h	   \
 EXTRA_libmpi_la_SOURCES = \
               asm-common-aarch64.h \
               asm-common-amd64.h \
+              asm-common-arm.h \
               asm-common-i386.h

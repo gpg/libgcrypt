@@ -33,6 +33,8 @@
     defined(HAVE_COMPATIBLE_GCC_ARM_PLATFORM_AS) && \
     defined(HAVE_GCC_INLINE_ASM_NEON)
 
+#include "asm-common-arm.h"
+
 .syntax unified
 .fpu neon
 .arm
@@ -182,11 +184,15 @@ _gcry_chacha20_armv7_neon_blocks4:
 	 *	r2: src
 	 *	r3: nblks (multiple of 4)
 	 */
+	CFI_STARTPROC();
 
 	vpush {q4-q7};
+	CFI_VPUSH_D8_D15();
 	push {r4-r12,lr};
+	CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
 
 	mov r12, sp
+	CFI_DEF_CFA_REGISTER(r12);
 
 	mov r6, sp;
 	sub r6, r6, #(STACK_MAX);
@@ -370,6 +376,7 @@ _gcry_chacha20_armv7_neon_blocks4:
 	vst1.8 {X0}, [r8];
 
 	mov sp, r12
+	CFI_DEF_CFA_REGISTER(sp);
 	clear(X1);
 	clear(X2);
 	clear(X3);
@@ -387,9 +394,12 @@ _gcry_chacha20_armv7_neon_blocks4:
 	clear(X15);
 
 	pop {r4-r12,lr}
+	CFI_POP_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
 	vpop {q4-q7}
+	CFI_VPOP_D8_D15();
 	eor r0, r0, r0
 	bx lr
+	CFI_ENDPROC();
 .size _gcry_chacha20_armv7_neon_blocks4, .-_gcry_chacha20_armv7_neon_blocks4;
 
 #endif

@@ -23,6 +23,8 @@
 #if defined(__ARMEL__)
 #ifdef HAVE_COMPATIBLE_GCC_ARM_PLATFORM_AS
 
+#include "asm-common-arm.h"
+
 .text
 
 .syntax unified
@@ -266,7 +268,10 @@ _gcry_twofish_arm_encrypt_block:
 	 *	r1: dst
 	 *	r2: src
 	 */
+	CFI_STARTPROC();
 	push {r1, r4-r11, ip, lr};
+	CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
+	CFI_ADJUST_CFA_OFFSET(4);
 
 	add RY, CTXs0, #w;
 
@@ -293,6 +298,7 @@ _gcry_twofish_arm_encrypt_block:
 
 	add RY, CTXs3, #(w + 4*4 - s3);
 	pop {r1}; /* dst */
+	CFI_ADJUST_CFA_OFFSET(-4);
 
 	/* Output whitening */
 	ldm RY, {RT0, RT1, RT2, RT3};
@@ -305,6 +311,7 @@ _gcry_twofish_arm_encrypt_block:
 
 	pop {r4-r11, ip, pc};
 .ltorg
+	CFI_ENDPROC();
 .size _gcry_twofish_arm_encrypt_block,.-_gcry_twofish_arm_encrypt_block;
 
 .align 3
@@ -317,7 +324,10 @@ _gcry_twofish_arm_decrypt_block:
 	 *	r1: dst
 	 *	r2: src
 	 */
+	CFI_STARTPROC();
 	push {r1, r4-r11, ip, lr};
+	CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
+	CFI_ADJUST_CFA_OFFSET(4);
 
 	add CTXs3, CTXs0, #(s3 - s0);
 
@@ -346,6 +356,7 @@ _gcry_twofish_arm_decrypt_block:
 
 	add RY, CTXs0, #w;
 	pop {r1}; /* dst */
+	CFI_ADJUST_CFA_OFFSET(-4);
 
 	/* Output whitening */
 	ldm RY, {RT0, RT1, RT2, RT3};
@@ -357,6 +368,7 @@ _gcry_twofish_arm_decrypt_block:
 	str_output_le(r1, RA, RB, RC, RD, RT0, RT1);
 
 	pop {r4-r11, ip, pc};
+	CFI_ENDPROC();
 .size _gcry_twofish_arm_decrypt_block,.-_gcry_twofish_arm_decrypt_block;
 
 #endif /*HAVE_COMPATIBLE_GCC_AMD64_PLATFORM_AS*/

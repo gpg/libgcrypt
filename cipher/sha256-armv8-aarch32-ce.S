@@ -23,6 +23,8 @@
     defined(HAVE_COMPATIBLE_GCC_ARM_PLATFORM_AS) && \
     defined(HAVE_GCC_INLINE_ASM_AARCH32_CRYPTO) && defined(USE_SHA256)
 
+#include "asm-common-arm.h"
+
 .syntax unified
 .arch armv8-a
 .fpu crypto-neon-fp-armv8
@@ -130,12 +132,15 @@ _gcry_sha256_transform_armv8_ce:
    *	r1: data (64*nblks bytes)
    *	r2: nblks
    */
+  CFI_STARTPROC();
 
   cmp r2, #0;
   push {r4,lr};
+  CFI_PUSH_REGS(r4, lr);
   beq .Ldo_nothing;
 
   vpush {q4-q7};
+  CFI_VPUSH_D8_D15();
 
   GET_DATA_POINTER(r4, .LK, lr);
   mov lr, r4
@@ -224,10 +229,12 @@ _gcry_sha256_transform_armv8_ce:
   CLEAR_REG(qH0123)
   CLEAR_REG(qH4567)
   vpop {q4-q7}
+  CFI_VPOP_D8_D15();
 
 .Ldo_nothing:
   mov r0, #0
   pop {r4,pc}
+  CFI_ENDPROC();
 .size _gcry_sha256_transform_armv8_ce,.-_gcry_sha256_transform_armv8_ce;
 
 #endif

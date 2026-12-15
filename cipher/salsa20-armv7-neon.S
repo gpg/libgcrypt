@@ -30,6 +30,8 @@
  *   http://cryptojedi.org/papers/#neoncrypto
  */
 
+#include "asm-common-arm.h"
+
 .syntax unified
 .arm
 .fpu neon
@@ -49,17 +51,30 @@ _gcry_arm_neon_salsa20_encrypt:
 	 *  - length is input as number of blocks, so don't handle tail bytes
 	 *    (this is done in salsa20.c).
 	 */
+	CFI_STARTPROC();
 	lsl r2,r2,#6
 	vpush {q4,q5,q6,q7}
+	CFI_VPUSH_D8_D15();
 	mov r12,sp
+	CFI_DEF_CFA_REGISTER(r12);
 	sub sp,sp,#352
 	and sp,sp,#0xffffffe0
 	strd r4,[sp,#0]
+	CFI_REG_ON_STACK(4, 0);
+	CFI_REG_ON_STACK(5, 4);
 	strd r6,[sp,#8]
+	CFI_REG_ON_STACK(6, 8);
+	CFI_REG_ON_STACK(7, 12);
 	strd r8,[sp,#16]
+	CFI_REG_ON_STACK(8, 16);
+	CFI_REG_ON_STACK(9, 20);
 	strd r10,[sp,#24]
+	CFI_REG_ON_STACK(10, 24);
+	CFI_REG_ON_STACK(11, 28);
 	str r14,[sp,#224]
+	CFI_REG_ON_STACK(14, 224);
 	str r12,[sp,#228]
+	CFI_CFA_ON_STACK(228, 64);
 	str r0,[sp,#232]
 	str r1,[sp,#236]
 	str r2,[sp,#240]
@@ -882,18 +897,30 @@ _gcry_arm_neon_salsa20_encrypt:
 .L_done:
 	ldr r2,[sp,#160]
 	ldrd r4,[sp,#0]
+	CFI_RESTORE(r4);
+	CFI_RESTORE(r5);
 	ldrd r6,[sp,#8]
+	CFI_RESTORE(r6);
+	CFI_RESTORE(r7);
 	ldrd r8,[sp,#16]
+	CFI_RESTORE(r8);
+	CFI_RESTORE(r9);
 	ldrd r10,[sp,#24]
+	CFI_RESTORE(r10);
+	CFI_RESTORE(r11);
 	ldr r12,[sp,#228]
 	ldr r14,[sp,#224]
+	CFI_RESTORE(lr);
 	ldrd r0,[sp,#40]
 	strd r0,[r2]
 	sub r0,r12,sp
 	mov sp,r12
+	CFI_DEF_CFA(sp, 64);
 	vpop {q4,q5,q6,q7}
+	CFI_VPOP_D8_D15();
 	add r0,r0,#64
 	bx lr
+	CFI_ENDPROC();
 .size _gcry_arm_neon_salsa20_encrypt,.-_gcry_arm_neon_salsa20_encrypt;
 
 #endif

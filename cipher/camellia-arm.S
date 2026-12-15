@@ -23,6 +23,8 @@
 #if defined(__ARMEL__)
 #ifdef HAVE_COMPATIBLE_GCC_ARM_PLATFORM_AS
 
+#include "asm-common-arm.h"
+
 .text
 
 .syntax unified
@@ -272,12 +274,16 @@ _gcry_camellia_arm_encrypt_block:
 	 *	r2: src
 	 *	r3: keybitlen
 	 */
+	CFI_STARTPROC();
 	push {r1, r4-r11, ip, lr};
+	CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
+	CFI_ADJUST_CFA_OFFSET(4);
 
 	GET_DATA_POINTER(RTAB1, .Lcamellia_sp1110, RTAB3);
 	mov RMASK, #0xff;
 	add RTAB3, RTAB1, #(2 * 4);
 	push {r3};
+	CFI_ADJUST_CFA_OFFSET(4);
 	mov RMASK, RMASK, lsl#4 /* byte mask */
 
 	inpack(0);
@@ -289,6 +295,7 @@ _gcry_camellia_arm_encrypt_block:
 	enc_rounds(16);
 
 	pop {RT0};
+	CFI_ADJUST_CFA_OFFSET(-4);
 	cmp RT0, #(16 * 8);
 	bne .Lenc_256;
 
@@ -307,6 +314,7 @@ _gcry_camellia_arm_encrypt_block:
 
 	pop {r1, r4-r11, ip, pc};
 .ltorg
+	CFI_ENDPROC();
 .size _gcry_camellia_arm_encrypt_block,.-_gcry_camellia_arm_encrypt_block;
 
 .align 3
@@ -320,7 +328,10 @@ _gcry_camellia_arm_decrypt_block:
 	 *	r2: src
 	 *	r3: keybitlen
 	 */
+	CFI_STARTPROC();
 	push {r1, r4-r11, ip, lr};
+	CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
+	CFI_ADJUST_CFA_OFFSET(4);
 
 	GET_DATA_POINTER(RTAB1, .Lcamellia_sp1110, RTAB3);
 	mov RMASK, #0xff;
@@ -339,12 +350,15 @@ _gcry_camellia_arm_decrypt_block:
 	dec_fls(8);
 	dec_rounds(0);
 
+	CFI_REMEMBER_STATE();
 	pop {r1};
+	CFI_ADJUST_CFA_OFFSET(-4);
 	outunpack(0);
 
 	pop {r4-r11, ip, pc};
 .ltorg
 
+	CFI_RESTORE_STATE();
 .Ldec_256:
 	inpack(32);
 	dec_rounds(24);
@@ -352,6 +366,7 @@ _gcry_camellia_arm_decrypt_block:
 
 	b .Ldec_128;
 .ltorg
+	CFI_ENDPROC();
 .size _gcry_camellia_arm_decrypt_block,.-_gcry_camellia_arm_decrypt_block;
 
 .data

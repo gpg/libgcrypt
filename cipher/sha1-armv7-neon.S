@@ -26,6 +26,8 @@
     defined(HAVE_COMPATIBLE_GCC_ARM_PLATFORM_AS) && \
     defined(HAVE_GCC_INLINE_ASM_NEON) && defined(USE_SHA1)
 
+#include "asm-common-arm.h"
+
 .syntax unified
 .fpu neon
 .arm
@@ -324,16 +326,21 @@ _gcry_sha1_transform_armv7_neon:
    *	r1: data (64*nblks bytes)
    *	r2: nblks
    */
+  CFI_STARTPROC();
 
   cmp RNBLKS, #0;
   beq .Ldo_nothing;
+  CFI_REMEMBER_STATE();
 
   push {r4-r12, lr};
+  CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, ip, lr);
 
   GET_DATA_POINTER(RT3, .LK_VEC, _a);
   vpush {q4-q7};
+  CFI_VPUSH_D8_D15();
 
   mov ROLDSTACK, sp;
+  CFI_DEF_CFA_REGISTER(ROLDSTACK);
 
   /* Align stack. */
   sub sp, #(16*4);
@@ -503,6 +510,7 @@ _gcry_sha1_transform_armv7_neon:
   R( _b, _c, _d, _e, _a, F4, 79 );
 
   mov sp, ROLDSTACK;
+  CFI_DEF_CFA_REGISTER(sp);
 
   /* Update the chaining variables. */
   ldm RSTATE, {RT0-RT3};
@@ -512,6 +520,7 @@ _gcry_sha1_transform_armv7_neon:
   add _c, RT2;
   add _d, RT3;
   vpop {q4-q7};
+  CFI_VPOP_D8_D15();
   add _e, RT0;
   stm RSTATE, {_a-_e};
 
@@ -520,9 +529,11 @@ _gcry_sha1_transform_armv7_neon:
 
   pop {r4-r12, pc};
 
+  CFI_RESTORE_STATE();
 .Ldo_nothing:
   mov r0, #0;
   bx lr
+  CFI_ENDPROC();
 .size _gcry_sha1_transform_armv7_neon,.-_gcry_sha1_transform_armv7_neon;
 
 #endif

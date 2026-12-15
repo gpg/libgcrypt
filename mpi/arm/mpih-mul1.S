@@ -23,6 +23,7 @@
 
 #include "sysdep.h"
 #include "asm-syntax.h"
+#include "asm-common-arm.h"
 
 .syntax unified
 .arm
@@ -40,7 +41,9 @@
 .globl _gcry_mpih_mul_1
 .type  _gcry_mpih_mul_1,%function
 _gcry_mpih_mul_1:
+	CFI_STARTPROC();
 	push	{r4, r5, r6, r7, r8, r9, r10, r11, lr};
+	CFI_PUSH_REGS(r4, r5, r6, r7, r8, r9, r10, r11, lr);
 	mov	r4, #0;
 
 	tst	r2, #3;
@@ -77,4 +80,5 @@ _gcry_mpih_mul_1:
 .Lend:
 	mov	r0, r4;
 	pop	{r4, r5, r6, r7, r8, r9, r10, r11, pc};
+	CFI_ENDPROC();
 .size _gcry_mpih_mul_1,.-_gcry_mpih_mul_1;
