@@ -234,6 +234,7 @@ _gcry_camellia_arm_encrypt_block:
 
 	outunpack(24);
 
+.Lenc_done:
 	CFI_REMEMBER_STATE()
 	ldp x19, x20, [sp], #16
 	CFI_ADJUST_CFA_OFFSET(-16)
@@ -248,11 +249,7 @@ _gcry_camellia_arm_encrypt_block:
 
 	outunpack(32);
 
-	ldp x19, x20, [sp], #16
-	CFI_ADJUST_CFA_OFFSET(-16)
-	CFI_RESTORE(x19)
-	CFI_RESTORE(x20)
-	ret_spec_stop;
+	b .Lenc_done;
 	CFI_ENDPROC()
 ELF(.size _gcry_camellia_arm_encrypt_block,.-_gcry_camellia_arm_encrypt_block;)
 

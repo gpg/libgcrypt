@@ -292,20 +292,20 @@ _gcry_camellia_arm_encrypt_block:
 	cmp RT0, #(16 * 8);
 	bne .Lenc_256;
 
-	pop {r1};
+	ldr r1, [sp];
 	outunpack(24);
 
-	pop {r4-r11, ip, pc};
+	pop {r1, r4-r11, ip, pc};
 .ltorg
 
 .Lenc_256:
 	enc_fls(24);
 	enc_rounds(24);
 
-	pop {r1};
+	ldr r1, [sp];
 	outunpack(32);
 
-	pop {r4-r11, ip, pc};
+	pop {r1, r4-r11, ip, pc};
 .ltorg
 .size _gcry_camellia_arm_encrypt_block,.-_gcry_camellia_arm_encrypt_block;
 
