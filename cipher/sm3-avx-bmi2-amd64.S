@@ -365,15 +365,15 @@ _gcry_sm3_transform_amd64_avx_bmi2:
   andq $(~63), %rsp;
 
   movq %rbx, (STACK_REG_SAVE + 0 * 8)(%rsp);
-  CFI_REL_OFFSET(%rbx, STACK_REG_SAVE + 0 * 8);
+  CFI_REG_ON_STACK(rbx, STACK_REG_SAVE + 0 * 8);
   movq %r15, (STACK_REG_SAVE + 1 * 8)(%rsp);
-  CFI_REL_OFFSET(%r15, STACK_REG_SAVE + 1 * 8);
+  CFI_REG_ON_STACK(r15, STACK_REG_SAVE + 1 * 8);
   movq %r14, (STACK_REG_SAVE + 2 * 8)(%rsp);
-  CFI_REL_OFFSET(%r14, STACK_REG_SAVE + 2 * 8);
+  CFI_REG_ON_STACK(r14, STACK_REG_SAVE + 2 * 8);
   movq %r13, (STACK_REG_SAVE + 3 * 8)(%rsp);
-  CFI_REL_OFFSET(%r13, STACK_REG_SAVE + 3 * 8);
+  CFI_REG_ON_STACK(r13, STACK_REG_SAVE + 3 * 8);
   movq %r12, (STACK_REG_SAVE + 4 * 8)(%rsp);
-  CFI_REL_OFFSET(%r12, STACK_REG_SAVE + 4 * 8);
+  CFI_REG_ON_STACK(r12, STACK_REG_SAVE + 4 * 8);
 
   vmovdqa .Lbe32mask rRIP, BSWAP_REG;
 

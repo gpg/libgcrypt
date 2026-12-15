@@ -456,7 +456,7 @@ _gcry_sha256_transform_amd64_avx2:
 	xor     eax, eax
 
 	mov	rsp, [rsp + _RSP]
-	CFI_DEF_CFA_REGISTER(rsp)
+	CFI_DEF_CFA(rsp, 7 * 8)
 
 	pop	r15
 	CFI_POP(r15)

@@ -555,7 +555,6 @@ _gcry_sha1_transform_amd64_avx2_bmi2:
   movl e, state_h4(RSTATE);
 
   movq ROLDSTACK, %rsp;
-  CFI_REGISTER(ROLDSTACK, %rsp);
   CFI_DEF_CFA_REGISTER(%rsp);
 
   popq %r12;

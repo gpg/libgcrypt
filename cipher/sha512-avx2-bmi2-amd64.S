@@ -434,7 +434,7 @@ _gcry_sha512_transform_amd64_avx2:
 
 	/* Restore Stack Pointer */
 	mov	rsp, [rsp + frame_RSPSAVE]
-	CFI_DEF_CFA_REGISTER(rsp)
+	CFI_DEF_CFA(rsp, 8)
 
 .Lnowork:
 	ret_spec_stop

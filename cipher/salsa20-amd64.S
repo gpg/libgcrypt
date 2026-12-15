@@ -926,7 +926,6 @@ _gcry_salsa20_amd64_encrypt_blocks:
 	mov %r11,%rax
 	sub %rsp,%rax
 	mov %r11,%rsp
-	CFI_REGISTER(%r11, %rsp)
 	CFI_DEF_CFA_REGISTER(%rsp)
 	pop %rbx
 	CFI_POP(%rbx)

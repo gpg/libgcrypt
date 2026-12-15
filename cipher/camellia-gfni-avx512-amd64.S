@@ -1370,15 +1370,15 @@ _gcry_camellia_gfni_avx512_ocb_enc:
 	clear_regs();
 
 	popq %rbx;
-	CFI_RESTORE(%rbx);
+	CFI_POP(%rbx);
 	popq %r15;
-	CFI_RESTORE(%r15);
+	CFI_POP(%r15);
 	popq %r14;
-	CFI_RESTORE(%r14);
+	CFI_POP(%r14);
 	popq %r13;
-	CFI_RESTORE(%r12);
+	CFI_POP(%r13);
 	popq %r12;
-	CFI_RESTORE(%r13);
+	CFI_POP(%r12);
 
 	ret_spec_stop;
 	CFI_ENDPROC();
@@ -1518,7 +1518,7 @@ _gcry_camellia_gfni_avx512_ocb_dec:
 		     %zmm8, %rsi);
 
 	popq %r8;
-	CFI_RESTORE(%r8);
+	CFI_POP(%r8);
 
 	/* Checksum_i = Checksum_{i-1} xor C_i  */
 	vpternlogq $0x96, %zmm7, %zmm6, %zmm5;
@@ -1539,15 +1539,15 @@ _gcry_camellia_gfni_avx512_ocb_dec:
 	clear_regs();
 
 	popq %rbx;
-	CFI_RESTORE(%rbx);
+	CFI_POP(%rbx);
 	popq %r15;
-	CFI_RESTORE(%r15);
+	CFI_POP(%r15);
 	popq %r14;
-	CFI_RESTORE(%r14);
+	CFI_POP(%r14);
 	popq %r13;
-	CFI_RESTORE(%r12);
+	CFI_POP(%r13);
 	popq %r12;
-	CFI_RESTORE(%r13);
+	CFI_POP(%r12);
 
 	ret_spec_stop;
 	CFI_ENDPROC();

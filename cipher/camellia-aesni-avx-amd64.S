@@ -1004,9 +1004,11 @@ _gcry_camellia_aesni_avx_ctr_enc:
 
 	vzeroall;
 
+	CFI_REMEMBER_STATE();
 	leave;
 	CFI_LEAVE();
 	ret_spec_stop;
+	CFI_RESTORE_STATE();
 
 .align 8
 .Lctr_byteadd:

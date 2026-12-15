@@ -1293,9 +1293,11 @@ FUNC_NAME(ctr_enc):
 
 	vzeroall;
 
+	CFI_REMEMBER_STATE();
 	leave;
 	CFI_LEAVE();
 	ret_spec_stop;
+	CFI_RESTORE_STATE();
 
 .align 8
 .Lctr_byteadd:
@@ -2220,9 +2222,11 @@ FUNC_NAME(dec_blk1_32):
 .Ldec_blk32_done:
 	vzeroall;
 
+	CFI_REMEMBER_STATE();
 	leave;
 	CFI_LEAVE();
 	ret_spec_stop;
+	CFI_RESTORE_STATE();
 
 .align 8
 .Ldec_blk32:

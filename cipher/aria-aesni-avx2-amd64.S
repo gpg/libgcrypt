@@ -1351,7 +1351,6 @@ _gcry_aria_aesni_avx2_ctr_crypt_blk32:
 	call __aria_aesni_avx2_ctr_gen_keystream_32way;
 
 	pushq %rsi;
-	CFI_ADJUST_CFA_OFFSET(8);
 	movq %rdx, %r11;
 	movq %rcx, %rsi; /* use stack for temporary store */
 	movq %rcx, %rdx;
@@ -1360,7 +1359,6 @@ _gcry_aria_aesni_avx2_ctr_crypt_blk32:
 	call __aria_aesni_avx2_crypt_32way;
 
 	popq %rsi;
-	CFI_ADJUST_CFA_OFFSET(-8);
 	vpxor (0 * 32)(%r11), %ymm1, %ymm1;
 	vpxor (1 * 32)(%r11), %ymm0, %ymm0;
 	vpxor (2 * 32)(%r11), %ymm3, %ymm3;
@@ -1518,7 +1516,6 @@ _gcry_aria_vaes_avx2_ctr_crypt_blk32:
 	call __aria_aesni_avx2_ctr_gen_keystream_32way;
 
 	pushq %rsi;
-	CFI_ADJUST_CFA_OFFSET(8);
 	movq %rdx, %r11;
 	movq %rcx, %rsi; /* use stack for temporary store */
 	movq %rcx, %rdx;
@@ -1527,7 +1524,6 @@ _gcry_aria_vaes_avx2_ctr_crypt_blk32:
 	call __aria_vaes_avx2_crypt_32way;
 
 	popq %rsi;
-	CFI_ADJUST_CFA_OFFSET(-8);
 	vpxor (0 * 32)(%r11), %ymm1, %ymm1;
 	vpxor (1 * 32)(%r11), %ymm0, %ymm0;
 	vpxor (2 * 32)(%r11), %ymm3, %ymm3;
@@ -1686,7 +1682,6 @@ _gcry_aria_gfni_avx2_ctr_crypt_blk32:
 	call __aria_aesni_avx2_ctr_gen_keystream_32way;
 
 	pushq %rsi;
-	CFI_ADJUST_CFA_OFFSET(8);
 	movq %rdx, %r11;
 	movq %rcx, %rsi; /* use stack for temporary store */
 	movq %rcx, %rdx;
@@ -1695,7 +1690,6 @@ _gcry_aria_gfni_avx2_ctr_crypt_blk32:
 	call __aria_gfni_avx2_crypt_32way;
 
 	popq %rsi;
-	CFI_ADJUST_CFA_OFFSET(-8);
 	vpxor (0 * 32)(%r11), %ymm1, %ymm1;
 	vpxor (1 * 32)(%r11), %ymm0, %ymm0;
 	vpxor (2 * 32)(%r11), %ymm3, %ymm3;

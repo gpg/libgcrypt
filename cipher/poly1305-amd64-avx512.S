@@ -1549,7 +1549,13 @@ ELF(.size _gcry_poly1305_avx512_consts,.-_gcry_poly1305_avx512_consts)
 	mov     [rsp + STACK_gpr_save + 8*4], r14; \
 	mov     [rsp + STACK_gpr_save + 8*5], r15; \
 	mov     [rsp + STACK_rsp_save], rax; \
-	CFI_CFA_ON_STACK(STACK_rsp_save, 0)
+	CFI_CFA_ON_STACK(STACK_rsp_save, 0); \
+	CFI_REG_ON_STACK(rbx, STACK_gpr_save + 8*0); \
+	CFI_REG_ON_STACK(rbp, STACK_gpr_save + 8*1); \
+	CFI_REG_ON_STACK(r12, STACK_gpr_save + 8*2); \
+	CFI_REG_ON_STACK(r13, STACK_gpr_save + 8*3); \
+	CFI_REG_ON_STACK(r14, STACK_gpr_save + 8*4); \
+	CFI_REG_ON_STACK(r15, STACK_gpr_save + 8*5)
 
 /*
 ;; =============================================================================
@@ -1559,13 +1565,19 @@ ELF(.size _gcry_poly1305_avx512_consts,.-_gcry_poly1305_avx512_consts)
 */
 #define FUNC_EXIT() \
 	mov     rbx, [rsp + STACK_gpr_save + 8*0]; \
+	CFI_RESTORE(rbx); \
 	mov     rbp, [rsp + STACK_gpr_save + 8*1]; \
+	CFI_RESTORE(rbp); \
 	mov     r12, [rsp + STACK_gpr_save + 8*2]; \
+	CFI_RESTORE(r12); \
 	mov     r13, [rsp + STACK_gpr_save + 8*3]; \
+	CFI_RESTORE(r13); \
 	mov     r14, [rsp + STACK_gpr_save + 8*4]; \
+	CFI_RESTORE(r14); \
 	mov     r15, [rsp + STACK_gpr_save + 8*5]; \
+	CFI_RESTORE(r15); \
 	mov     rsp, [rsp + STACK_rsp_save]; \
-	CFI_DEF_CFA_REGISTER(rsp)
+	CFI_DEF_CFA(rsp, 8)
 
 .text
 

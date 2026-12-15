@@ -422,7 +422,6 @@ _gcry_sha1_transform_amd64_ssse3:
   movl e, state_h4(RSTATE);
 
   movq ROLDSTACK, %rsp;
-  CFI_REGISTER(ROLDSTACK, %rsp);
   CFI_DEF_CFA_REGISTER(%rsp);
 
   popq %rbp;
