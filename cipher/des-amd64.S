@@ -206,7 +206,7 @@ _gcry_3des_amd64_crypt_block:
 	pushq %r15;
 	CFI_PUSH(%r15);
 	pushq %rsi; /*dst*/
-	CFI_PUSH(%rsi);
+	CFI_PUSH_TMP_REG();
 
 	leaq .L_s1 rRIP, SBOXES;
 
@@ -575,11 +575,11 @@ _gcry_3des_amd64_cbc_dec:
 	CFI_PUSH(%r15);
 
 	pushq %rsi; /*dst*/
-	CFI_PUSH(%rsi);
+	CFI_PUSH_TMP_REG();
 	pushq %rdx; /*src*/
-	CFI_PUSH(%rdx);
+	CFI_PUSH_TMP_REG();
 	pushq %rcx; /*iv*/
-	CFI_PUSH(%rcx);
+	CFI_PUSH_TMP_REG();
 
 	/* load input */
 	movl 0 * 4(%rdx), RL0d;
@@ -673,9 +673,9 @@ _gcry_3des_amd64_ctr_enc:
 	CFI_PUSH(%r15);
 
 	pushq %rsi; /*dst*/
-	CFI_PUSH(%rsi);
+	CFI_PUSH_TMP_REG();
 	pushq %rdx; /*src*/
-	CFI_PUSH(%rdx);
+	CFI_PUSH_TMP_REG();
 	movq %rcx, RW2;
 
 	/* load IV and byteswap */
@@ -771,9 +771,9 @@ _gcry_3des_amd64_cfb_dec:
 	CFI_PUSH(%r15);
 
 	pushq %rsi; /*dst*/
-	CFI_PUSH(%rsi);
+	CFI_PUSH_TMP_REG();
 	pushq %rdx; /*src*/
-	CFI_PUSH(%rdx);
+	CFI_PUSH_TMP_REG();
 	movq %rcx, RW2;
 
 	/* Load input */

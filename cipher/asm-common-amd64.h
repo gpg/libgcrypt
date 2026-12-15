@@ -108,6 +108,8 @@
 	CFI_ADJUST_CFA_OFFSET(8); CFI_REL_OFFSET(reg, 0)
 # define CFI_POP(reg) \
 	CFI_ADJUST_CFA_OFFSET(-8); CFI_RESTORE(reg)
+# define CFI_PUSH_TMP_REG() \
+	CFI_ADJUST_CFA_OFFSET(8);
 # define CFI_POP_TMP_REG() \
 	CFI_ADJUST_CFA_OFFSET(-8);
 # define CFI_LEAVE() \
@@ -175,6 +177,7 @@
 
 # define CFI_PUSH(reg)
 # define CFI_POP(reg)
+# define CFI_PUSH_TMP_REG()
 # define CFI_POP_TMP_REG()
 # define CFI_LEAVE()
 

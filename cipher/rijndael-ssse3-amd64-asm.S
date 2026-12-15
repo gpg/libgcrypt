@@ -42,6 +42,16 @@
 
 #include "asm-common-amd64.h"
 
+/* Subroutines within a function have their own return address at top of
+ * stack, above registers pushed by ENTER_SYSV_FUNC. */
+#define CFI_LOCAL_FUNC_START() \
+	CFI_REMEMBER_STATE(); \
+	CFI_DEF_CFA(%rsp, 8); \
+	CFI_RESTORE(%rsi); \
+	CFI_RESTORE(%rdi)
+#define CFI_LOCAL_FUNC_END() \
+	CFI_RESTORE_STATE()
+
 .text
 
 ##
@@ -435,6 +445,7 @@ _aes_schedule_core:
 ##    %xmm0: b+c+d  b+c  b  a
 ##
 .Laes_schedule_192_smear:
+	CFI_LOCAL_FUNC_START();
 	pshufd	$0x80,	%xmm6,	%xmm0	# d c 0 0 -> c 0 0 0
 	pxor	%xmm0,	%xmm6		# -> c+d c 0 0
 	pshufd	$0xFE,	%xmm7,	%xmm0	# b a _ _ -> b b b a
@@ -442,6 +453,7 @@ _aes_schedule_core:
 	pshufd	$0x0E,	%xmm0,	%xmm6
 	pslldq	$8,	%xmm6		# clobber low side with zeros
 	ret_spec_stop
+	CFI_LOCAL_FUNC_END();
 
 ##
 ##  .Laes_schedule_256
@@ -496,6 +508,7 @@ _aes_schedule_core:
 ##  Clobbers %xmm1-%xmm4, %r11.
 ##
 .Laes_schedule_round:
+	CFI_LOCAL_FUNC_START();
 	# extract rcon from xmm8
 	pxor	%xmm1,	%xmm1
 	palignr	$15,	%xmm8,	%xmm1
@@ -549,6 +562,7 @@ _aes_schedule_core:
 	pxor	%xmm7,	%xmm0
 	movdqa	%xmm0,	%xmm7
 	ret_spec_stop
+	CFI_LOCAL_FUNC_END();
 
 ##
 ##  .Laes_schedule_transform
@@ -560,6 +574,7 @@ _aes_schedule_core:
 ##  Clobbers %xmm1, %xmm2
 ##
 .Laes_schedule_transform:
+	CFI_LOCAL_FUNC_START();
 	movdqa	%xmm9,	%xmm1
 	pandn	%xmm0,	%xmm1
 	psrld	$4,	%xmm1
@@ -570,6 +585,7 @@ _aes_schedule_core:
 	pshufb	%xmm1,	%xmm0
 	pxor	%xmm2,	%xmm0
 	ret_spec_stop
+	CFI_LOCAL_FUNC_END();
 
 ##
 ##  .Laes_schedule_mangle
@@ -595,6 +611,7 @@ _aes_schedule_core:
 ##  Clobbers xmm1-xmm5
 ##
 .Laes_schedule_mangle:
+	CFI_LOCAL_FUNC_START();
 	movdqa	%xmm0,	%xmm4	# save xmm0 for later
 	movdqa	.Lk_mc_forward(%r10),%xmm5
 	test	%rcx, 	%rcx
@@ -642,6 +659,7 @@ _aes_schedule_core:
 	and	$48,	%r8
 	movdqa	%xmm3,	(%rdx)
 	ret_spec_stop
+	CFI_LOCAL_FUNC_END();
 
 ##
 ##  .Laes_schedule_mangle_last

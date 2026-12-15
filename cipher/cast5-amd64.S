@@ -460,9 +460,9 @@ _gcry_cast5_amd64_ctr_enc:
 	CFI_PUSH(%r14);
 
 	pushq %rsi;
-	CFI_PUSH(%rsi);
+	CFI_PUSH_TMP_REG();
 	pushq %rdx;
-	CFI_PUSH(%rdx);
+	CFI_PUSH_TMP_REG();
 
 	/* load IV and byteswap */
 	movq (%rcx), RX0;
@@ -537,11 +537,11 @@ _gcry_cast5_amd64_cbc_dec:
 	CFI_PUSH(%r14);
 
 	pushq %rcx;
-	CFI_PUSH(%rcx);
+	CFI_PUSH_TMP_REG();
 	pushq %rsi;
-	CFI_PUSH(%rsi);
+	CFI_PUSH_TMP_REG();
 	pushq %rdx;
-	CFI_PUSH(%rdx);
+	CFI_PUSH_TMP_REG();
 
 	/* load input */
 	movq 0 * 8(%rdx), RLR0;
@@ -611,9 +611,9 @@ _gcry_cast5_amd64_cfb_dec:
 	CFI_PUSH(%r14);
 
 	pushq %rsi;
-	CFI_PUSH(%rsi);
+	CFI_PUSH_TMP_REG();
 	pushq %rdx;
-	CFI_PUSH(%rdx);
+	CFI_PUSH_TMP_REG();
 
 	/* Load input */
 	movq (%rcx), RLR0;

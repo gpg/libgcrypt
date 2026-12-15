@@ -1411,7 +1411,7 @@ _gcry_camellia_gfni_avx512_ocb_dec:
 	pushq %rbx;
 	CFI_PUSH(%rbx);
 	pushq %r8;
-	CFI_PUSH(%r8);
+	CFI_PUSH_TMP_REG();
 
 	vmovdqu64 (%rcx), %xmm30;
 
@@ -1518,7 +1518,7 @@ _gcry_camellia_gfni_avx512_ocb_dec:
 		     %zmm8, %rsi);
 
 	popq %r8;
-	CFI_POP(%r8);
+	CFI_POP_TMP_REG();
 
 	/* Checksum_i = Checksum_{i-1} xor C_i  */
 	vpternlogq $0x96, %zmm7, %zmm6, %zmm5;
