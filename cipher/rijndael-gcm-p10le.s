@@ -473,6 +473,16 @@ _gcry_ppc_aes_gcm_encrypt:
 	stvx	30, 9, 1
 	addi	9, 9, 16
 	stvx	31, 9, 1
+	stfd	14, 448(1)
+	stfd	15, 456(1)
+	stfd	16, 464(1)
+	stfd	17, 472(1)
+	stfd	18, 480(1)
+	stfd	19, 488(1)
+	stfd	20, 496(1)
+	stfd	21, 504(1)
+	stfd	22, 176(1)
+	stfd	29, 184(1)
 	std	0, 528(1)
 
 	# Load Xi
@@ -942,6 +952,16 @@ aes_gcm_out:
 	lvx	30, 9, 1
 	addi	9, 9, 16
 	lvx	31, 9, 1
+	lfd	14, 448(1)
+	lfd	15, 456(1)
+	lfd	16, 464(1)
+	lfd	17, 472(1)
+	lfd	18, 480(1)
+	lfd	19, 488(1)
+	lfd	20, 496(1)
+	lfd	21, 504(1)
+	lfd	22, 176(1)
+	lfd	29, 184(1)
 
 	ld	0, 528(1)
 	ld      14,112(1)
@@ -1000,6 +1020,16 @@ _gcry_ppc_aes_gcm_decrypt:
 	stvx	30, 9, 1
 	addi	9, 9, 16
 	stvx	31, 9, 1
+	stfd	14, 448(1)
+	stfd	15, 456(1)
+	stfd	16, 464(1)
+	stfd	17, 472(1)
+	stfd	18, 480(1)
+	stfd	19, 488(1)
+	stfd	20, 496(1)
+	stfd	21, 504(1)
+	stfd	22, 176(1)
+	stfd	29, 184(1)
 	std	0, 528(1)
 
 	# Load Xi
