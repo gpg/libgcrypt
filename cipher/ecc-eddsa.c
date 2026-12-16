@@ -796,7 +796,13 @@ _gcry_ecc_eddsa_sign (gcry_mpi_t input, mpi_ec_t ec,
   if (DBG_CIPHER)
     log_printhex ("     r", digest, digestlen);
   _gcry_mpi_set_buffer (r, digest, digestlen, 0);
-  mpi_mod (r, r, ec->n);
+  { /* r = r mod n */
+    mpi_size_t nlimbs = ec->n->nlimbs;
+    mpi_ptr_t rp = _gcry_mpih_mod_lli (r->d, r->nlimbs, ec->n->d, nlimbs);
+
+    _gcry_mpi_assign_limb_space (r, rp, nlimbs);
+    r->nlimbs = nlimbs;
+  }
   _gcry_mpi_ec_mul_point (&I, r, ec->G, ec);
   if (DBG_CIPHER)
     log_printpnt ("   r", &I, ec);
@@ -861,8 +867,29 @@ _gcry_ecc_eddsa_sign (gcry_mpi_t input, mpi_ec_t ec,
   if (DBG_CIPHER)
     log_printhex (" H(R+)", digest, digestlen);
   _gcry_mpi_set_buffer (s, digest, digestlen, 0);
-  mpi_mulm (s, s, a, ec->n);
-  mpi_addm (s, s, r, ec->n);
+  { /* S = (r + H * a) mod n */
+    mpi_size_t nlimbs = ec->n->nlimbs;
+    gcry_mpi_t t;
+    mpi_ptr_t sp;
+
+    /* H mod n */
+    sp = _gcry_mpih_mod_lli (s->d, s->nlimbs, ec->n->d, nlimbs);
+
+    t = mpi_alloc_secure (2 * nlimbs);
+    t->nlimbs = 2 * nlimbs;
+    /* T = (H mod n) * a;  We use a->d up to nlimbs.  When a->nlimbs >=
+       nlimbs (Ed448), the upper limb is zero.  */
+    t->d[2 * nlimbs - 1] = _gcry_mpih_mul_lli (t->d, sp, nlimbs, a->d, nlimbs);
+    _gcry_mpi_free_limb_space (sp, nlimbs);
+    /* T += r; No carry occurs, since r < n.  */
+    mpi_resize (r, 2 * nlimbs);
+    _gcry_mpih_add_n (t->d, t->d, r->d, 2 * nlimbs);
+    /* S = T mod n */
+    sp = _gcry_mpih_mod_lli (t->d, 2 * nlimbs, ec->n->d, nlimbs);
+    _gcry_mpi_assign_limb_space (s, sp, nlimbs);
+    s->nlimbs = nlimbs;
+    _gcry_mpi_release (t);
+  }
   rc = eddsa_encodempi (s, ec->nbits, &rawmpi, &rawmpilen);
   if (rc)
     goto leave;
