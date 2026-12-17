@@ -141,7 +141,7 @@ static void
 test_kem_mceliece6688128f (int testno)
 {
   gcry_error_t err;
-  uint8_t pubkey[GCRY_KEM_CM6688128F_PUBKEY_LEN];
+  static uint8_t pubkey[GCRY_KEM_CM6688128F_PUBKEY_LEN];
   uint8_t seckey[GCRY_KEM_CM6688128F_SECKEY_LEN];
   uint8_t ciphertext[GCRY_KEM_CM6688128F_ENCAPS_LEN];
   uint8_t key1[GCRY_KEM_CM6688128F_SHARED_LEN];
