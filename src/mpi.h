@@ -343,6 +343,10 @@ mpi_ptr_t _gcry_mpih_mod_lli (mpi_ptr_t vp, mpi_size_t vsize,
 mpi_limb_t _gcry_mpih_add_n (mpi_ptr_t res_ptr, mpi_ptr_t s1_ptr,
                              mpi_ptr_t s2_ptr,  mpi_size_t size);
 
+/*-- mpih-sub.c --*/
+mpi_limb_t _gcry_mpih_sub_n(mpi_ptr_t res_ptr, mpi_ptr_t s1_ptr,
+                            mpi_ptr_t s2_ptr, mpi_size_t size);
+
 /* Do same calculation as _gcry_mpih_add does (under the condition
    of RES_PTR == S1_PTR and the size is same), Least Leak Intended.  */
 #define _gcry_mpih_add_lli _gcry_mpih_add_n

@@ -1057,7 +1057,7 @@ _gcry_ecc_eddsa_verify (gcry_mpi_t input, mpi_ec_t ec,
 
   _gcry_mpi_ec_mul_point (&Ia, s, ec->G, ec);
   _gcry_mpi_ec_mul_point (&Ib, h, ec->Q, ec);
-  _gcry_mpi_sub (Ib.x, ec->p, Ib.x);
+  _gcry_mpih_sub_n (Ib.x->d, ec->p->d, Ib.x->d, ec->p->nlimbs);
   _gcry_mpi_ec_add_points (&Ia, &Ia, &Ib, ec);
   rc = _gcry_ecc_eddsa_encodepoint (&Ia, ec, s, h, 0, &tbuf, &tlen);
   if (rc)
