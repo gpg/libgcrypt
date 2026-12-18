@@ -498,7 +498,7 @@ ec_mulm_25519 (gcry_mpi_t w, gcry_mpi_t u, gcry_mpi_t v, mpi_ec_t ctx)
   vp = v->d;
   wp = w->d;
 
-  _gcry_mpih_mul_n (n, up, vp, wsize);
+  _gcry_mpih_mul_lli (n, up, wsize, vp, wsize);
   memcpy (wp, n, wsize * BYTES_PER_MPI_LIMB);
   wp[LIMB_SIZE_25519-1] &= ~((mpi_limb_t)1 << (255 % BITS_PER_MPI_LIMB));
 
@@ -593,7 +593,7 @@ ec_mulm_448 (gcry_mpi_t w, gcry_mpi_t u, gcry_mpi_t v, mpi_ec_t ctx)
   vp = v->d;
   wp = w->d;
 
-  _gcry_mpih_mul_n (n, up, vp, wsize);
+  _gcry_mpih_mul_lli (n, up, wsize, vp, wsize);
 
   memcpy (b0, n, LIMB_SIZE_HALF_448 * BYTES_PER_MPI_LIMB);
   memcpy (a2, n + wsize, LIMB_SIZE_HALF_448 * BYTES_PER_MPI_LIMB);
@@ -2205,8 +2205,7 @@ montgomery_mul_point (mpi_point_t result,
   point_swap_cond (&p1, &p1_, sw, ctx);
 
   rsize = p1.z->nlimbs;
-  MPN_NORMALIZE (p1.z->d, rsize);
-  if (rsize == 0)
+  if (!_gcry_mpih_cmp_ui (p1.z->d, rsize, 0))
     {
       mpi_set_ui (result->x, 1);
       mpi_set_ui (result->z, 0);
@@ -2215,7 +2214,11 @@ montgomery_mul_point (mpi_point_t result,
     {
       z1 = mpi_new (ctx->nbits);
       ec_invm (z1, p1.z, ctx);
-      ec_mulm (result->x, p1.x, z1, ctx);
+      mpi_resize (z1, ctx->p->nlimbs);
+      z1->nlimbs = ctx->p->nlimbs;
+      mpi_resize (result->x, ctx->p->nlimbs);
+      result->x->nlimbs = ctx->p->nlimbs;
+      ctx->mulm (result->x, p1.x, z1, ctx);
       mpi_set_ui (result->z, 1);
       mpi_free (z1);
     }
