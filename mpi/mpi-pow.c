@@ -224,7 +224,7 @@ _gcry_mpi_powm (gcry_mpi_t res,
     u.alloced = u.nlimbs = size;
 
     memset( &karactx, 0, sizeof karactx );
-    negative_result = (ep[0] & 1) && bsign;
+    negative_result = (ep[0] & 1) & ct_is_not_zero (bsign);
 
     i = esize - 1;
     e = ep[i];
@@ -582,10 +582,8 @@ _gcry_mpi_powm (gcry_mpi_t res,
       if (bp1)
 	_gcry_mpi_free_limb_space (bp1, msize);
 
-      rsign = 0;
-      negative_result = (ep[0] & 1) && bsign;
-      if (negative_result)
-	rsign = msign;
+      negative_result = (ep[0] & 1) & ct_is_not_zero (bsign);
+      rsign = (int)ct_ulong_select (msign, 0, negative_result);
 
       res->nlimbs = msize;
       res->sign = rsign;
@@ -608,7 +606,7 @@ _gcry_mpi_powm (gcry_mpi_t res,
     xp = xp_marker = mpi_alloc_limb_space( size, msec );
 
     memset( &karactx, 0, sizeof karactx );
-    negative_result = (ep[0] & 1) && bsign;
+    negative_result = (ep[0] & 1) & ct_is_not_zero (bsign);
 
     /* Precompute PRECOMP[], BASE^(2 * i + 1), BASE^1, ^3, ^5, ... */
     if (W > 1)                  /* X := BASE^2 */
